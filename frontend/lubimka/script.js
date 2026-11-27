@@ -122,7 +122,15 @@ async function openSoftware(software, addHistory = true) {
     currentSoftware = software;
     showScreen('.ticketScreen', addHistory);
     document.querySelector('.ticketScreen .pageTitle').textContent = software.name;
+    const savedUser = sessionStorage.getItem('user');
+    const user = savedUser ? JSON.parse(savedUser) : null;
 
+    const button = document.querySelector('.openCreateTicket');
+    button.classList.add('hidden');
+
+    if (user && user.role === 'Tester') {
+        button.classList.remove('hidden');
+    }
     const response = await apiFetch('/api/tickets?softwareId=' + software.id);
 
     if (!response.ok) {
@@ -371,6 +379,83 @@ document.querySelector('.takeTicket').addEventListener('click', async (event) =>
     }
 });
 
+document.querySelector('.createTicketForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (!currentSoftware) {
+        return;
+    }
+
+    const files = document.getElementById('ticketFiles').files;
+
+    if (files.length > 10) {
+        alert('Можно прикрепить не больше 10 файлов');
+        return;
+    }
+
+    for (const file of files) {
+        if (file.size === 0) {
+            alert('Файл «' + file.name + '» пустой');
+            return;
+        }
+
+        if (file.size > 15 * 1024 * 1024) {
+            alert('Файл «' + file.name + '» больше 15 МБ');
+            return;
+        }
+    }
+    const button = document.querySelector('.submitTicket');
+    button.disabled = true;
+
+    try {
+    const data = {
+    softwareId: currentSoftware.id,
+    title: document.getElementById('ticketTitle').value,
+    description: document.getElementById('ticketDescription').value,
+    stepsToReproduce: document.getElementById('ticketSteps').value,
+    priority: document.getElementById('ticketPriority').value
+    };
+
+    const response = await apiFetch('/api/tickets', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/json'
+        },
+        body: JSON.stringify(data)
+    });
+
+    if (!response.ok) {
+        console.error('Не удалось создать тикет:', response.status);
+        return;
+    }
+
+    const ticket = await response.json();
+    for (const file of files) {
+        const formData = new FormData();
+        formData.append('file', file);  
+
+        const uploadResponse = await apiFetch(
+            '/api/tickets/' + ticket.id + '/attachments',
+            {
+                method: 'POST',
+                body: formData
+            }
+        );
+
+        if (!uploadResponse.ok) {
+            alert('Тикет создан, но файл «' + file.name + '» не загрузился');
+            await openTicket(ticket.id);
+            return;
+        }
+    }
+    await openTicket(ticket.id);
+    } catch (error) {
+    console.error(error);
+    alert('Ошибка соединения.');
+} finally {
+    button.disabled = false;
+}
+}); 
 
 window.addEventListener('popstate', async (event) => {
     const state = event.state;
@@ -386,8 +471,20 @@ window.addEventListener('popstate', async (event) => {
         } else if (state.screen === '.notificationScreen') {
             showScreen('.notificationScreen', false);
             await loadNotifications();
+        } else if (state.screen === '.createTicketScreen' && state.software) {
+            currentSoftware = state.software;
+            showScreen('.createTicketScreen', false);
+        } }
+        catch (error) {
+            console.error(error);
         }
-    } catch (error) {
-        console.error(error);
-    }
+});
+
+document.querySelector('.openCreateTicket').addEventListener('click', () => {
+    document.querySelector('.createTicketForm').reset();
+    showScreen('.createTicketScreen');
+});
+
+document.querySelector('.cancelCreateTicket').addEventListener('click', () => {
+    openSoftware(currentSoftware).catch(console.error);
 });

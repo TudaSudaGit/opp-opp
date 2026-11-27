@@ -8,16 +8,18 @@
     <script>
         try {
             const user = JSON.parse(sessionStorage.getItem('user'));
+
             if (!user || !user.token) {
                 document.documentElement.style.visibility = 'hidden';
                 window.location.replace('/loginregister.html');
             }
         } catch {
-            document.documentElement.style.visibility = 'hidden';
             sessionStorage.removeItem('user');
+            document.documentElement.style.visibility = 'hidden';
             window.location.replace('/loginregister.html');
         }
     </script>
+
     <script src="script.js" defer></script>
 </head>
 <body>
@@ -97,7 +99,11 @@
         </section>
       <section class="screen ticketScreen hidden">
     <h1 class="pageTitle">Тикеты</h1>
-
+    <div class="ticketActions">
+    <button class="openCreateTicket hidden" type="button">
+        Создать тикет
+    </button>
+    </div>
     <div class="ticketList"></div>
     
     <template id="ticketTemplate">
@@ -178,6 +184,69 @@
             <button class="sendToReview hidden">Отправить на проверку</button>
         </div>
     </div>
+</section>
+<section class="screen createTicketScreen hidden">
+    <h1 class="pageTitle">Создать тикет</h1>
+
+    <form class="createTicketForm">
+        <div class="createTicketField">
+            <label for="ticketTitle">Заголовок</label>
+            <input
+                id="ticketTitle"
+                type="text"
+                maxlength="200"
+                required
+            >
+        </div>
+
+        <div class="createTicketField">
+            <label for="ticketDescription">Подробное описание</label>
+            <textarea
+                id="ticketDescription"
+                maxlength="4000"
+                required
+            ></textarea>
+        </div>
+
+        <div class="createTicketField">
+            <label for="ticketSteps">Шаги воспроизведения</label>
+            <textarea
+                id="ticketSteps"
+                maxlength="4000"
+                required
+            ></textarea>
+        </div>
+
+        <div class="createTicketField">
+            <label for="ticketPriority">Приоритет</label>
+            <select id="ticketPriority">
+                <option value="Low">Низкий</option>
+                <option value="Medium" selected>Средний</option>
+                <option value="High">Высокий</option>
+                <option value="Critical">Критический</option>
+            </select>
+        </div>
+
+        <div class="createTicketField">
+            <label for="ticketFiles">Файлы — необязательно</label>
+            <input
+                id="ticketFiles"
+                type="file"
+                accept=".png,.jpg,.jpeg,.pdf,.txt,.log"
+                multiple
+            >
+            <span>До 10 файлов, каждый не больше 15 МБ.</span>
+        </div>
+
+        <div class="ticketActions">
+            <button class="cancelCreateTicket" type="button">
+                Отмена
+            </button>
+            <button class="submitTicket" type="submit">
+                Создать
+            </button>
+        </div>
+    </form>
 </section>
     </main>
 </body>
