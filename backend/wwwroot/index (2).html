@@ -1,0 +1,171 @@
+<!doctype html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Багтрекер</title>
+    <link rel="stylesheet" href="style.css">
+    <script src="script.js" defer></script>
+</head>
+<body>
+    <header class="header">
+        <div class="appName">
+            Багтрекер
+        </div>
+
+        <button class="software">
+            Выбор ПО
+        </button>
+
+        <div class="right">
+            <button class="notifications">
+                <svg
+                    width="24"
+                    height="24"
+                    viewBox="0 0 24 24"
+                    fill="none"
+                    stroke="currentColor"
+                    stroke-width="2"
+                    stroke-linecap="round"
+                    stroke-linejoin="round"
+                >
+                    <path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9" />
+                    <path d="M10 21h4" />
+                </svg>
+                <span>Уведомления</span>
+            </button>
+
+            <div class="userCon">
+                <div class="info">
+                    <span class="name">Иван Иванович</span>
+                    <span class="post">Плиточник</span>
+                </div>
+                <div class="avatar"></div>
+            </div>
+        </div>
+    </header>
+
+    <main class="main">
+        <section class="screen softwareScreen hidden">
+            <h1 class="pageTitle">Выбор ПО</h1>
+
+            <div class="list"></div>
+            <template id="softwareTemplate">
+                <div class="item">
+                    <div class="itemInfo">
+                        <div class="infoRow">
+                            <span class="infoLabel">Название:</span>
+                            <span class="softwareName"></span>
+                        </div>
+
+                        <div class="infoRow">
+                            <span class="infoLabel">Описание:</span>
+                            <span class="softwareDescription"></span>
+                        </div>
+
+                        <div class="infoRow">
+                            <span class="infoLabel">Версия:</span>
+                            <span class="softwareVersion"></span>
+                        </div>
+                    </div>
+                    <button class="selectSoft">Открыть</button>
+                </div>
+            </template>
+        </section>
+        <section class="screen notificationScreen hidden">
+            <h1 class="pageTitle">Уведомления:</h1>
+            <div class="notificationList"></div>
+            <template id="notificationTemplate">
+                <div class="notification">
+                    <div class="notInfo notId">121</div>
+                    <div class="notInfo notInformation">текст текст текст текст текст</div>
+                </div>
+            </template>
+        </section>
+      <section class="screen ticketScreen hidden">
+    <h1 class="pageTitle">Тикеты</h1>
+
+    <div class="ticketList"></div>
+    
+    <template id="ticketTemplate">
+        <div class="ticket">
+            <div class="ticketInfo ticketId"></div>
+            <div class="ticketInfo ticketTitle"></div>
+            <div class="ticketInfo ticketPriority"></div>
+            <div class="ticketInfo ticketStatus"></div>
+            <div class="ticketInfo ticketDeadline"></div>
+            <div class="ticketInfo ticketAssignee"></div>
+        </div>
+    </template>
+</section>
+
+<section class="screen ticketDetailScreen">
+    <div class="ticketDetailContent">
+        <div class="ticketSummary">
+            <div>
+                <span class="detailStatus"></span>
+                <span class="detailAssignee"></span>
+            </div>
+            <div>
+                ПО:
+                <span class="detailSoftware"></span>
+            </div>
+            <div>
+                ID:
+                <span class="detailId"></span>
+            </div>
+            <div>
+                Заголовок тикета:
+                <span class="detailTitle"></span>
+            </div>
+            <div>
+                Приоритет:
+                <span class="detailPriority"></span>
+            </div>
+        </div>
+        <div class="detailBlock">
+            <h2 class="detailLabel">Комментарии</h2>
+            <div class="commentList"></div>
+        </div>
+        <template id="commentTemplate">
+            <div class="ticketComment"></div>
+        </template>
+        <div class="detailBlock">
+            <h2 class="detailLabel">ПОДРОБНОЕ ОПИСАНИЕ</h2>
+            <div class="detailValue detailDescription"></div>
+        </div>
+
+        <div class="detailBlock">
+            <h2 class="detailLabel">ШАГИ ВОСПРОИЗВЕДЕНИЯ</h2>
+            <div class="detailValue detailSteps"></div>
+        </div>
+
+        <div class="detailBlock">
+            <h2 class="detailLabel">ПРИКРЕПЛЁННЫЕ ФАЙЛЫ</h2>
+            <div class="detailValue detailAttachments"></div>
+        </div>
+        <div class="detailBlock detailCommitBlock ">
+            <h2 class="detailLabel">Ссылка на коммит/MR</h2>
+            <a class="detailCommitLink" target="_blank" rel="noopener noreferrer">
+                Открыть
+            </a>
+        </div>
+
+        <div class="detailBlock reviewFields hidden">
+            <label class="detailLabel" for="commitUrl">Ссылка на коммит/MR</label>
+            <input id="commitUrl" type="url" maxlength="500" required>
+            <label class="detailLabel" for="developerComment">
+                Комментарий разработчика
+            </label>
+            <textarea id="developerComment" maxlength="1800"></textarea>
+        </div>
+
+        <div class="ticketActions">
+            <button class="takeTicket hidden">Взять в работу</button>
+            <button class="sendToReview hidden">Отправить на проверку</button>
+        </div>
+    </div>
+</section>
+    </main>
+</body>
+</html>

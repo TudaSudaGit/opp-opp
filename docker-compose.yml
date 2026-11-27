@@ -1,0 +1,48 @@
+services:
+  backend:
+    build: ./backend
+    container_name: bcknd_con
+    restart: unless-stopped
+    environment:
+      ASPNETCORE_HTTP_PORTS: "8080"
+      ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
+      Email__Provider: "Smtp"
+      Email__Host: "smtp.yandex.ru"
+      Email__Port: "465"
+      Email__Security: "SslOnConnect"
+      Email__UserName: ${SMTP_USER}
+      Email__Password: ${SMTP_PASSWORD}
+      Email__FromAddress: ${SMTP_USER}
+      Email__FrontendBaseUrl: "http://hits-lab-work-vl.tplinkdns.com:6769"
+      Email__RequireConfirmation: "true"
+      Jwt__Key: ${JWT_KEY}
+    depends_on:
+      db:
+        condition: service_healthy
+    volumes:
+       - ./backend/uploads:/app/uploads
+  frontend:
+    restart: unless-stopped
+    build: ./frontend
+    container_name: frntd_con
+    ports:
+      - "192.168.122.67:8080:80"
+    depends_on:
+      - backend
+  db:
+    build: ./db
+    container_name: db_con
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: ${POSTGRES_DB}
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - ./db/postgres_data:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5

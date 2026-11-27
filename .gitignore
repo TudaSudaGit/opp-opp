@@ -424,3 +424,24 @@ FodyWeavers.xsd
 
 # Official VS Code C# Dev Kit Extension exclusion
 #*.lscache
+
+# Пароли и ключи
+.env
+.env.*
+!.env.example
+**/appsettings.Development.json
+
+# Данные PostgreSQL и загруженные файлы
+db/postgres_data/
+backend/uploads/
+
+# Результаты сборки .NET
+**/bin/
+**/obj/
+
+
+
+#хз чо
+.stubs-backup-*/
+.gitignore.from-github
+*.save
