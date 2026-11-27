@@ -445,3 +445,6 @@ backend/uploads/
 .stubs-backup-*/
 .gitignore.from-github
 *.save
+
+backend/wwwroot/
+backend/Stubs/
