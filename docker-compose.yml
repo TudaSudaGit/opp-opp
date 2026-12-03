@@ -7,7 +7,11 @@ services:
     tmpfs:
       - /tmp:mode=1777
     environment:
+      ASPNETCORE_ENVIRONMENT: "Production"
       ASPNETCORE_HTTP_PORTS: "8080"
+      Seed__AdminName: "${ADMIN_NAME:-Системный администратор}"
+      Seed__AdminEmail: "${ADMIN_EMAIL:?set ADMIN_EMAIL}"
+      Seed__AdminPassword: "${ADMIN_PASSWORD:?set ADMIN_PASSWORD}"
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
       Email__Provider: "Smtp"
       Email__Host: "smtp.yandex.ru"

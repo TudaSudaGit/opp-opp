@@ -1,14 +1,15 @@
 using System.Text;
 using System.Threading.RateLimiting;
+using System.Security.Claims;
 using bugtracker.Data;
 using bugtracker.Entities;
 using bugtracker.Security;
 using bugtracker.Services;
 using bugtracker.Settings;
+using bugtracker.Enums;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.AspNetCore.Identity;
-using Microsoft.AspNetCore.RateLimiting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.IdentityModel.Tokens;
 using Microsoft.OpenApi.Models;
@@ -98,6 +99,42 @@ builder.Services
             ValidateLifetime = true,
             ClockSkew = TimeSpan.FromMinutes(1)
         };
+
+        options.Events = new JwtBearerEvents
+        {
+            OnTokenValidated = async context =>
+            {
+                var principal = context.Principal;
+                var idText = principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+                if (principal is null || !int.TryParse(idText, out var userId))
+                {
+                    context.Fail("Некорректный идентификатор пользователя.");
+                    return;
+                }
+
+                var db = context.HttpContext.RequestServices.GetRequiredService<AppDbContext>();
+
+                var account = await db.Users
+                    .AsNoTracking()
+                    .Where(user => user.Id == userId)
+                    .Select(user => new
+                    {
+                        user.Role,
+                        user.EmailConfirmed,
+                        user.ApprovalStatus
+                    })
+                    .SingleOrDefaultAsync(context.HttpContext.RequestAborted);
+
+                if (account is null
+                    || !account.EmailConfirmed
+                    || account.ApprovalStatus != ApprovalStatus.Approved
+                    || !principal.IsInRole(account.Role.ToString()))
+                {
+                    context.Fail("Учётная запись или её роль изменились.");
+                }
+            }
+        };
     });
 
 builder.Services.AddAuthorization();
@@ -137,21 +174,23 @@ using (var scope = app.Services.CreateScope())
 
     await context.Database.MigrateAsync();
 
-    if (app.Environment.IsDevelopment() || config.GetValue<bool>("Seed:Demo"))
+    if (app.Environment.IsDevelopment() && config.GetValue<bool>("Seed:Demo"))
     {
-        await DbSeeder.SeedAsync(context, passwordHasher);
+        await DbSeeder.SeedAsync(context, passwordHasher, config);
     }
 
-    await DbSeeder.EnsureTeamLeadAsync(
+    await DbSeeder.EnsureSystemAdminAsync(
         context,
         passwordHasher,
-        config["Seed:TeamLeadName"],
-        config["Seed:TeamLeadEmail"],
-        config["Seed:TeamLeadPassword"]);
+        config["Seed:AdminName"],
+        config["Seed:AdminEmail"],
+        config["Seed:AdminPassword"]);
 }
 
 app.UseForwardedHeaders();
 app.UseExceptionHandler();
+
+
 
 app.UseDefaultFiles();
 app.UseStaticFiles();

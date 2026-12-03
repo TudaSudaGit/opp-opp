@@ -7,7 +7,9 @@ public enum AuthOutcome
     Success,
     EmailTaken,
     InvalidCredentials,
-    EmailNotConfirmed
+    EmailNotConfirmed,
+    ApprovalPending,
+    ApprovalRejected
 }
 
 public sealed record AuthResult(AuthOutcome Outcome, AuthResponse? Response = null);

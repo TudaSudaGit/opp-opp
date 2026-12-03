@@ -7,7 +7,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace bugtracker.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = RoleNames.ProjectMembers)]
 [Route("api")]
 public sealed class AttachmentsController : ControllerBase
 {

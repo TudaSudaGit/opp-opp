@@ -21,7 +21,7 @@ public sealed class AuthController : ControllerBase
 
     [HttpPost("register")]
     [EndpointSummary("Регистрация")]
-    [EndpointDescription("Роль: Tester или Developer. Роль TeamLead при самостоятельной регистрации недоступна.")]
+    [EndpointDescription("Создаёт заявку на роль Tester, Developer или TeamLead и для входа требуются подтверждение почты и утверждение заявки")]
     [ProducesResponseType(typeof(AuthResponse), StatusCodes.Status201Created)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status409Conflict)]
@@ -66,6 +66,22 @@ public sealed class AuthController : ControllerBase
             return Problem(
                 title: "Email не подтверждён",
                 detail: "Подтвердите email по ссылке из письма.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        if (result.Outcome == AuthOutcome.ApprovalPending)
+        {
+            return Problem(
+                title: "Заявка ожидает утверждения",
+                detail: "Почта подтверждена. Войти можно будет после утверждения заявки.",
+                statusCode: StatusCodes.Status403Forbidden);
+        }
+
+        if (result.Outcome == AuthOutcome.ApprovalRejected)
+        {
+            return Problem(
+                title: "Заявка отклонена",
+                detail: "По вашей заявке принято решение об отказе.",
                 statusCode: StatusCodes.Status403Forbidden);
         }
 

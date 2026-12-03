@@ -13,6 +13,12 @@ public sealed class User
     public string PasswordHash { get; set; } = string.Empty;
 
     public Role Role { get; set; }
+    public ApprovalStatus ApprovalStatus { get; set; }
+        = bugtracker.Enums.ApprovalStatus.Pending;
+
+    public int? ReviewedById { get; set; }
+
+    public DateTime? ReviewedAt { get; set; }
 
     public string? AvatarKey { get; set; }
 

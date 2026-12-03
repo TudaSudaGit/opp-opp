@@ -21,6 +21,7 @@ public sealed class UsersController : ControllerBase
     }
 
     [HttpGet]
+    [Authorize(Roles = RoleNames.ProjectMembers)]
     [EndpointSummary("Список пользователей")]
     [ProducesResponseType(typeof(List<UserDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]
@@ -32,6 +33,7 @@ public sealed class UsersController : ControllerBase
     }
 
     [HttpGet("{userId:int}/notifications")]
+    [Authorize(Roles = RoleNames.ProjectMembers)]
     [EndpointSummary("Уведомления пользователя (только свои)")]
     [ProducesResponseType(typeof(List<NotificationDto>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status401Unauthorized)]

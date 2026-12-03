@@ -8,7 +8,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace bugtracker.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = RoleNames.ProjectMembers)]
 [Route("api/tickets")]
 [Produces("application/json")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]

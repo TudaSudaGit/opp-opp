@@ -86,13 +86,6 @@ public sealed class AttachmentService : IAttachmentService
             return Invalid("Размер файла превышает 15 МБ.");
         }
 
-        var count = await _db.Attachments.CountAsync(item => item.TicketId == ticketId, cancellationToken);
-
-        if (count >= MaxFilesPerTicket)
-        {
-            return Invalid($"К тикету можно прикрепить не более {MaxFilesPerTicket} файлов.");
-        }
-
         var header = new byte[8192];
         var read = 0;
 
@@ -111,6 +104,22 @@ public sealed class AttachmentService : IAttachmentService
         if (!HasValidSignature(header, read, extension))
         {
             return Invalid("Содержимое файла не соответствует его расширению.");
+        }
+
+        await using var transaction =
+            await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"""SELECT 1 FROM "Tickets" WHERE "Id" = {ticketId} FOR UPDATE""",
+            cancellationToken);
+
+        var count = await _db.Attachments.CountAsync(
+            item => item.TicketId == ticketId,
+            cancellationToken);
+
+        if (count >= MaxFilesPerTicket)
+        {
+            return Invalid($"К тикету можно прикрепить не более {MaxFilesPerTicket} файлов.");
         }
 
         content.Seek(0, SeekOrigin.Begin);
@@ -137,9 +146,15 @@ public sealed class AttachmentService : IAttachmentService
             throw;
         }
 
+        await transaction.CommitAsync(cancellationToken);
+
         return new AttachmentResult(
             AttachmentOutcome.Success,
-            new AttachmentDto(attachment.Id, attachment.FileName, attachment.ContentType, attachment.SizeBytes));
+            new AttachmentDto(
+                attachment.Id,
+                attachment.FileName,
+                attachment.ContentType,
+                attachment.SizeBytes));
     }
 
     public async Task<AttachmentDownload?> OpenAsync(int attachmentId, CancellationToken cancellationToken)

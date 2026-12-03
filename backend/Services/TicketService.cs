@@ -89,7 +89,9 @@ public sealed class TicketService : ITicketService
         };
 
         var teamLeadIds = await _db.Users
-            .Where(user => user.Role == Role.TeamLead)
+            .Where(user => user.Role == Role.TeamLead
+                && user.EmailConfirmed
+                && user.ApprovalStatus == ApprovalStatus.Approved)
             .Select(user => user.Id)
             .ToListAsync(cancellationToken);
         _db.Tickets.Add(ticket);
@@ -141,27 +143,35 @@ public sealed class TicketService : ITicketService
             return TicketResult.Invalid(nameof(request.AssigneeId), "Пользователь не найден.");
         }
 
-        if (assignee.Role == Role.Tester)
+        if (!assignee.EmailConfirmed
+            || assignee.ApprovalStatus != ApprovalStatus.Approved
+            || assignee.Role is not (Role.Developer or Role.TeamLead))
         {
             return TicketResult.Invalid(
                 nameof(request.AssigneeId),
-                "Ответственным может быть только разработчик или тимлид.");
+                "Ответственным может быть утверждённый разработчик или тимлид.");
         }
 
         ticket.Status = TicketStatus.Assigned;
         ticket.AssigneeId = assignee.Id;
         ticket.Deadline = deadline;
 
-        AddComment(ticket.Id, actorId, $"Обоснование назначения: {request.Justification.Trim()}");
-
-        if (assignee.Id != actorId)
+        if (request.Priority is { } priority)
         {
-            var deadlineText = deadline.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
-            AddNotification(
-                assignee.Id,
-                ticket.Id,
-                $"Вам назначен тикет #{ticket.Id} «{ticket.Title}». Дедлайн: {deadlineText} UTC");
+            ticket.Priority = priority;
         }
+
+        AddComment(
+            ticket.Id,
+            actorId,
+            $"Обоснование дедлайна: {request.Justification.Trim()}");
+
+        var deadlineText = deadline.ToString("dd.MM.yyyy HH:mm", CultureInfo.InvariantCulture);
+
+        AddNotification(
+            assignee.Id,
+            ticket.Id,
+            $"Вам назначен тикет #{ticket.Id} «{ticket.Title}». Дедлайн: {deadlineText} UTC");
 
         await _db.SaveChangesAsync(cancellationToken);
 
@@ -248,7 +258,9 @@ public sealed class TicketService : ITicketService
         }
 
         var testerIds = await _db.Users
-            .Where(user => user.Role == Role.Tester)
+            .Where(user => user.Role == Role.Tester
+                && user.EmailConfirmed
+                && user.ApprovalStatus == ApprovalStatus.Approved)
             .Select(user => user.Id)
             .ToListAsync(cancellationToken);
 
@@ -339,25 +351,26 @@ public sealed class TicketService : ITicketService
 
         var version = request.ReleaseVersion.Trim();
 
-        var release = await _db.Releases.FirstOrDefaultAsync(
-            item => item.SoftwareId == ticket.SoftwareId && item.Version == version,
+        await using var transaction =
+            await _db.Database.BeginTransactionAsync(cancellationToken);
+
+        await _db.Database.ExecuteSqlInterpolatedAsync(
+            $"""
+            INSERT INTO "Releases" ("SoftwareId", "Version")
+            VALUES ({ticket.SoftwareId}, {version})
+            ON CONFLICT ("SoftwareId", "Version") DO NOTHING
+            """,
             cancellationToken);
 
-        if (release is null)
-        {
-            release = new Release
-            {
-                SoftwareId = ticket.SoftwareId,
-                Version = version
-            };
+        ticket.Release = await _db.Releases.SingleAsync(
+            release => release.SoftwareId == ticket.SoftwareId
+                && release.Version == version,
+            cancellationToken);
 
-            _db.Releases.Add(release);
-        }
-
-        ticket.Release = release;
         ticket.Status = TicketStatus.Closed;
 
         await _db.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return await SuccessAsync(ticket.Id, cancellationToken);
     }

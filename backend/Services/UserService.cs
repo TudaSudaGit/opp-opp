@@ -1,5 +1,6 @@
 ﻿using bugtracker.Data;
 using bugtracker.Dtos;
+using bugtracker.Enums;
 using Microsoft.EntityFrameworkCore;
 
 namespace bugtracker.Services;
@@ -17,6 +18,10 @@ public sealed class UserService : IUserService
     {
         var users = await _context.Users
             .AsNoTracking()
+            .Where(user =>
+                user.EmailConfirmed
+                && user.ApprovalStatus == ApprovalStatus.Approved
+                && user.Role != Role.SystemAdmin)
             .OrderBy(user => user.Id)
             .Select(user => new { user.Id, user.Name, user.Role, user.AvatarKey })
             .ToListAsync(cancellationToken);

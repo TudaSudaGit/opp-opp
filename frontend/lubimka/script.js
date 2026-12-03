@@ -119,6 +119,10 @@ async function loadNotifications() {
 }
 
 async function openSoftware(software, addHistory = true) {
+    if (currentSoftware?.id !== software.id) {
+        document.querySelector('#statusFilter').value = '';
+        document.querySelector('#mineFilter').checked = false;
+    }
     currentSoftware = software;
     showScreen('.ticketScreen', addHistory);
     document.querySelector('.ticketScreen .pageTitle').textContent = software.name;
@@ -131,15 +135,11 @@ async function openSoftware(software, addHistory = true) {
     if (user && user.role === 'Tester') {
         button.classList.remove('hidden');
     }
-    const status = document.getElementById('ticketStatusFilter').value;
-
-    let url = '/api/tickets?softwareId=' + software.id;
-
-    if (status !== '') {
-        url += '&status=' + status;
-    }
-
-    const response = await apiFetch(url);
+    const params = new URLSearchParams({softwareId: String(software.id)});
+    const status = document.querySelector('#statusFilter').value;
+    if (status) params.set('status', status);
+    if (document.querySelector('#mineFilter').checked) params.set('assigneeId', user.id);
+    const response = await apiFetch('/api/tickets?' + params);
 
     if (!response.ok) {
         console.error('Ошибка загрузки тикетов:', response.status);
@@ -155,8 +155,8 @@ async function openSoftware(software, addHistory = true) {
         const card = template.content.cloneNode(true);
         card.querySelector('.ticketId').textContent = ticket.id;
         card.querySelector('.ticketTitle').textContent = ticket.title;
-        card.querySelector('.ticketPriority').textContent = ticket.priority;
-        card.querySelector('.ticketStatus').textContent = ticket.status;
+        card.querySelector('.ticketPriority').textContent = labels[ticket.priority] || ticket.priority;
+        card.querySelector('.ticketStatus').textContent = labels[ticket.status] || ticket.status;
         card.querySelector('.ticketDeadline').textContent =
             ticket.deadline ? new Date(ticket.deadline).toLocaleDateString('ru-RU') : 'Не задан';
         card.querySelector('.ticketAssignee').textContent =
@@ -180,13 +180,13 @@ async function openTicket(ticketId, addHistory = true) {
     currentTicketId = ticket.id;
     const screen = document.querySelector('.ticketDetailScreen');
 
-    screen.querySelector('.detailStatus').textContent = ticket.status;
+    screen.querySelector('.detailStatus').textContent = labels[ticket.status] || ticket.status;
     screen.querySelector('.detailAssignee').textContent =
         ticket.assignee ? ticket.assignee.name : 'Не назначен';
     screen.querySelector('.detailSoftware').textContent = ticket.software.name;
     screen.querySelector('.detailId').textContent = ticket.id;
     screen.querySelector('.detailTitle').textContent = ticket.title;
-    screen.querySelector('.detailPriority').textContent = ticket.priority;
+    screen.querySelector('.detailPriority').textContent = labels[ticket.priority] || ticket.priority;
     screen.querySelector('.detailDescription').textContent = ticket.description;
     screen.querySelector('.detailSteps').textContent = ticket.stepsToReproduce;
     const list = screen.querySelector('.commentList');
@@ -296,12 +296,13 @@ async function openTicket(ticketId, addHistory = true) {
     screen.querySelector('#commitUrl').value =
     ticket.commitOrMergeRequestUrl || '';
     screen.querySelector('#developerComment').value = '';   
+    await updateActions(ticket);
     showScreen('.ticketDetailScreen', addHistory);
 }
 
 
 history.replaceState({ screen: '.softwareScreen' }, '', window.location.pathname);
-loadSoftware().catch(console.error);
+if (JSON.parse(sessionStorage.getItem('user'))?.role !== 'SystemAdmin') loadSoftware().catch(console.error);
 
 document.querySelector('.software').addEventListener('click', () => {
     showScreen('.softwareScreen');
@@ -349,7 +350,7 @@ document.querySelector('.sendToReview').addEventListener('click', async (event) 
         }
 
         if (currentTicketId === ticketId) {
-            await openTicket(ticketId, false);
+            await openSoftware(currentSoftware);
         }
     } catch (error) {
         console.error(error);
@@ -456,7 +457,7 @@ document.querySelector('.createTicketForm').addEventListener('submit', async (ev
             return;
         }
     }
-    await openTicket(ticket.id);
+    await openSoftware(currentSoftware);
     } catch (error) {
     console.error(error);
     alert('Ошибка соединения.');
@@ -469,7 +470,9 @@ window.addEventListener('popstate', async (event) => {
     const state = event.state;
 
     try {
-        if (!state || state.screen === '.softwareScreen') {
+        if (state?.screen === '.requestsScreen' || isAdmin) {
+            await requestsScreen(false);
+        } else if (!state || state.screen === '.softwareScreen') {
             showScreen('.softwareScreen', false);
             await loadSoftware();
         } else if (state.screen === '.ticketScreen' && state.software) {
@@ -495,13 +498,4 @@ document.querySelector('.openCreateTicket').addEventListener('click', () => {
 
 document.querySelector('.cancelCreateTicket').addEventListener('click', () => {
     openSoftware(currentSoftware).catch(console.error);
-});
-
-document.getElementById('ticketStatusFilter')
-    .addEventListener('change', () => {
-        if (!currentSoftware) {
-            return;
-        }
-
-        openSoftware(currentSoftware, false).catch(console.error);
 });

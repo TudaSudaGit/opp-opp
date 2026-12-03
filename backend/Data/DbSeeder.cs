@@ -1,4 +1,4 @@
-﻿using bugtracker.Entities;
+using bugtracker.Entities;
 using bugtracker.Enums;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
@@ -7,11 +7,10 @@ namespace bugtracker.Data;
 
 public static class DbSeeder
 {
-    private const string TestPassword = "Test12345";
-
     public static async Task SeedAsync(
         AppDbContext context,
         IPasswordHasher<User> passwordHasher,
+        IConfiguration config,
         CancellationToken cancellationToken = default)
     {
         if (await context.Users.AnyAsync(cancellationToken))
@@ -19,9 +18,24 @@ public static class DbSeeder
             return;
         }
 
-        var tester = CreateUser("Anna Tester", "tester@example.com", Role.Tester, passwordHasher);
-        var developer = CreateUser("Ivan Developer", "developer@example.com", Role.Developer, passwordHasher);
-        var teamLead = CreateUser("Maria TeamLead", "teamlead@example.com", Role.TeamLead, passwordHasher);
+        User DemoUser(Role role)
+        {
+            var section = config.GetSection($"Seed:DemoUsers:{role}");
+            var email = section["Email"]?.Trim().ToLowerInvariant();
+            var password = section["Password"];
+
+            if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password) || password.Length < 8)
+            {
+                throw new InvalidOperationException(
+                    $"Для демороли {role} задайте Email и Password (от 8 символов) в {section.Path}.");
+            }
+
+            return CreateUser(section["Name"]?.Trim() ?? role.ToString(), email, role, passwordHasher, password);
+        }
+
+        var tester = DemoUser(Role.Tester);
+        var developer = DemoUser(Role.Developer);
+        var teamLead = DemoUser(Role.TeamLead);
 
         var website = new Software
         {
@@ -66,7 +80,7 @@ public static class DbSeeder
         await context.SaveChangesAsync(cancellationToken);
     }
 
-    public static async Task EnsureTeamLeadAsync(
+    public static async Task EnsureSystemAdminAsync(
     AppDbContext context,
     IPasswordHasher<User> passwordHasher,
     string? name,
@@ -74,24 +88,43 @@ public static class DbSeeder
     string? password,
     CancellationToken cancellationToken = default)
     {
-        if (string.IsNullOrWhiteSpace(email) || string.IsNullOrWhiteSpace(password) || password.Length < 8)
+        var adminExists = await context.Users.AnyAsync(
+            user => user.Role == Role.SystemAdmin
+                && user.ApprovalStatus == ApprovalStatus.Approved
+                && user.EmailConfirmed,
+            cancellationToken);
+
+        if (adminExists)
         {
             return;
         }
 
-        if (await context.Users.AnyAsync(user => user.Role == Role.TeamLead, cancellationToken))
+        if (string.IsNullOrWhiteSpace(email)
+            || string.IsNullOrWhiteSpace(password)
+            || password.Length < 8)
         {
-            return;
+            throw new InvalidOperationException(
+                "Для первого запуска задайте Seed:AdminEmail и Seed:AdminPassword " +
+                "с паролем длиной не менее 8 символов.");
         }
 
-        var teamLead = CreateUser(
-            string.IsNullOrWhiteSpace(name) ? "Главный Тимлид" : name.Trim(),
-            email.Trim().ToLowerInvariant(),
-            Role.TeamLead,
+        var normalizedEmail = email.Trim().ToLowerInvariant();
+
+        if (await context.Users.AnyAsync(user => user.Email == normalizedEmail, cancellationToken))
+        {
+            throw new InvalidOperationException(
+                "Email первого системного администратора уже занят. " +
+                "Укажите отдельный административный адрес.");
+        }
+
+        var admin = CreateUser(
+            string.IsNullOrWhiteSpace(name) ? "Системный администратор" : name.Trim(),
+            normalizedEmail,
+            Role.SystemAdmin,
             passwordHasher,
             password);
 
-        context.Users.Add(teamLead);
+        context.Users.Add(admin);
         await context.SaveChangesAsync(cancellationToken);
     }
 
@@ -100,14 +133,15 @@ public static class DbSeeder
         string email,
         Role role,
         IPasswordHasher<User> passwordHasher,
-        string password = TestPassword)
+        string password)
     {
         var user = new User
         {
             Name = name,
             Email = email,
             Role = role,
-            EmailConfirmed = true
+            EmailConfirmed = true,
+            ApprovalStatus = ApprovalStatus.Approved
         };
 
         user.PasswordHash = passwordHasher.HashPassword(user, password);

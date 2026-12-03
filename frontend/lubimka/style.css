@@ -421,20 +421,4 @@ main {
 .notId {
     cursor: pointer;
     text-decoration: underline;
-}
-
-.ticketFilters {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-shrink: 0;
-    margin-bottom: 12px;
-}
-
-.ticketFilters select {
-    padding: 8px 12px;
-    border: 2px solid #000;
-    background-color: white;
-    font-size: 16px;
-    cursor: pointer;
-}
+}[hidden] { display: none !important; } #plan, #verify, #softwareForm { padding: 1rem; } #plan label, #verify label, #softwareForm label { display: block; margin: .6rem 0; } #requestList button { margin-left: .5rem; }

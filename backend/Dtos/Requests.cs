@@ -1,4 +1,4 @@
-﻿using System.ComponentModel.DataAnnotations;
+using System.ComponentModel.DataAnnotations;
 using bugtracker.Enums;
 
 namespace bugtracker.Dtos;
@@ -44,6 +44,9 @@ public sealed class AssignTicketRequest
 
     [Required, StringLength(1800)]
     public string Justification { get; init; } = string.Empty;
+
+    [EnumDataType(typeof(Priority))]
+    public Priority? Priority { get; init; }
 }
 
 public sealed class ChangePriorityRequest
@@ -97,10 +100,10 @@ public sealed class RegisterRequest : IValidatableObject
 
     public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
     {
-        if (Role == Enums.Role.TeamLead)
+        if (Role is not (Enums.Role.Tester or Enums.Role.Developer or Enums.Role.TeamLead))
         {
             yield return new ValidationResult(
-                "Самостоятельная регистрация с этой ролью недоступна.",
+                "Подать заявку можно на роль тестировщика, разработчика или тимлида.",
                 [nameof(Role)]);
         }
     }

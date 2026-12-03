@@ -2,11 +2,9 @@
 using bugtracker.Dtos;
 using bugtracker.Entities;
 using bugtracker.Enums;
-using bugtracker.Settings;
 using System.Text.RegularExpressions;
 using Microsoft.AspNetCore.Identity;
 using Microsoft.EntityFrameworkCore;
-using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace bugtracker.Services;
@@ -21,7 +19,6 @@ public sealed class AuthService : IAuthService
     private readonly ITokenService _tokenService;
     private readonly IEmailTokenService _emailTokenService;
     private readonly IAccountMailer _accountMailer;
-    private readonly EmailOptions _emailOptions;
     private readonly ILogger<AuthService> _logger;
 
     public AuthService(
@@ -30,7 +27,6 @@ public sealed class AuthService : IAuthService
         ITokenService tokenService,
         IEmailTokenService emailTokenService,
         IAccountMailer accountMailer,
-        IOptions<EmailOptions> emailOptions,
         ILogger<AuthService> logger)
     {
         _context = context;
@@ -38,7 +34,6 @@ public sealed class AuthService : IAuthService
         _tokenService = tokenService;
         _emailTokenService = emailTokenService;
         _accountMailer = accountMailer;
-        _emailOptions = emailOptions.Value;
         _logger = logger;
     }
 
@@ -59,7 +54,8 @@ public sealed class AuthService : IAuthService
             Name = NormalizeName(request.Name),
             Email = email,
             Role = request.Role!.Value,
-            EmailConfirmed = false
+            EmailConfirmed = false,
+            ApprovalStatus = ApprovalStatus.Pending
         };
 
         user.PasswordHash = _passwordHasher.HashPassword(user, request.Password);
@@ -78,7 +74,16 @@ public sealed class AuthService : IAuthService
 
         await SendConfirmationAsync(user, cancellationToken);
 
-        return new AuthResult(AuthOutcome.Success, BuildResponse(user));
+        var response = new AuthResponse(
+            user.Id,
+            user.Name,
+            user.Email,
+            user.Role,
+            UserMapper.BuildAvatarUrl(user.Id, user.AvatarKey),
+            null,
+            null);
+
+        return new AuthResult(AuthOutcome.Success, response);
     }
 
     public async Task<AuthResult> LoginAsync(LoginRequest request, CancellationToken cancellationToken)
@@ -106,9 +111,19 @@ public sealed class AuthService : IAuthService
             await _context.SaveChangesAsync(cancellationToken);
         }
 
-        if (_emailOptions.RequireConfirmation && !user.EmailConfirmed)
+        if (!user.EmailConfirmed)
         {
             return new AuthResult(AuthOutcome.EmailNotConfirmed);
+        }
+
+        if (user.ApprovalStatus == ApprovalStatus.Pending)
+        {
+            return new AuthResult(AuthOutcome.ApprovalPending);
+        }
+
+        if (user.ApprovalStatus != ApprovalStatus.Approved)
+        {
+            return new AuthResult(AuthOutcome.ApprovalRejected);
         }
 
         return new AuthResult(AuthOutcome.Success, BuildResponse(user));
@@ -246,7 +261,7 @@ public sealed class AuthService : IAuthService
     {
         var avatarUrl = UserMapper.BuildAvatarUrl(user.Id, user.AvatarKey);
 
-        if (_emailOptions.RequireConfirmation && !user.EmailConfirmed)
+        if (!user.EmailConfirmed || user.ApprovalStatus != ApprovalStatus.Approved)
         {
             return new AuthResponse(user.Id, user.Name, user.Email, user.Role, avatarUrl, null, null);
         }

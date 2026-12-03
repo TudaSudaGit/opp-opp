@@ -26,7 +26,7 @@ document.querySelector('.registerForm').addEventListener('submit', async (event)
         body: JSON.stringify(regData)
 });
     if (regResponse.status === 201) {
-    alert('Регистрация прошла. Если требуется подтверждение почты, проверьте письмо. Затем войдите.');
+    alert('Заявка создана. Подтвердите почту и дождитесь решения по заявке.');
     changeScreen();
 } else {
     alert('Не удалось зарегистрироваться');
@@ -53,7 +53,8 @@ document.querySelector('.login').addEventListener('click', async (event) => {
         sessionStorage.setItem('user', JSON.stringify(user));
         window.location.replace('/index.html');
     } else if (authResponse.status === 403) {
-        alert('Вход запрещён. Проверьте подтверждение почты.');
+        const problem = await authResponse.json();
+        alert(problem.detail || problem.title);
     } else {
         alert('Не удалось войти');
 }
@@ -106,7 +107,7 @@ document.querySelector('.confirmationForm').addEventListener('submit', async (ev
         });
 
         if (response.status === 204) {
-            message.textContent = 'Почта подтверждена. Теперь можно войти.';
+            message.textContent = 'Почта подтверждена. После утверждения заявки вы сможете войти.';
             button.classList.add('hidden');
         } else if (response.status === 400) {
             message.textContent = 'Ссылка устарела или уже использована.';

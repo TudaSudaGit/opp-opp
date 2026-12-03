@@ -7,7 +7,7 @@ using bugtracker.Security;
 namespace bugtracker.Controllers;
 
 [ApiController]
-[Authorize]
+[Authorize(Roles = RoleNames.ProjectMembers)]
 [Route("api/software")]
 [ProducesResponseType(StatusCodes.Status401Unauthorized)]
 public sealed class SoftwareController : ControllerBase

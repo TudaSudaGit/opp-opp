@@ -1,5 +1,6 @@
 ﻿using bugtracker.Entities;
 using Microsoft.EntityFrameworkCore;
+using bugtracker.Enums;
 
 namespace bugtracker.Data;
 
@@ -31,6 +32,14 @@ public sealed class AppDbContext : DbContext
         modelBuilder.Entity<User>(entity =>
         {
             entity.Property(user => user.Name).HasMaxLength(100);
+            entity.Property(user => user.ApprovalStatus)
+                .HasConversion<string>()
+                .HasMaxLength(20)
+                .HasDefaultValue(ApprovalStatus.Pending);
+            entity.HasOne<User>()
+                .WithMany()
+                .HasForeignKey(user => user.ReviewedById)
+                .OnDelete(DeleteBehavior.Restrict);
             entity.Property(user => user.Email).HasMaxLength(254);
             entity.Property(user => user.PasswordHash).HasMaxLength(500);
             entity.Property(user => user.Role).HasConversion<string>().HasMaxLength(20);
@@ -59,6 +68,7 @@ public sealed class AppDbContext : DbContext
             entity.Property(ticket => ticket.StepsToReproduce).HasMaxLength(4000);
             entity.Property(ticket => ticket.CommitOrMergeRequestUrl).HasMaxLength(500);
             entity.Property(ticket => ticket.Status).HasConversion<string>().HasMaxLength(20);
+            entity.Property<uint>("Version").IsRowVersion();
             entity.Property(ticket => ticket.Priority).HasConversion<string>().HasMaxLength(20);
             entity.HasIndex(ticket => ticket.Status);
 

@@ -7,5 +7,6 @@ public enum Role
 {
     Tester,
     Developer,
-    TeamLead
+    TeamLead,
+    SystemAdmin
 }
