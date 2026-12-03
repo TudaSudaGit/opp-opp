@@ -242,6 +242,36 @@ async function openSoftware(software, addHistory = true) {
     }
 }
 
+async function loadAssignees() {
+    const response = await apiFetch('/api/users');
+
+    if (!response.ok) {
+        alert('Не удалось загрузить исполнителей. Код: ' + response.status);
+        return false;
+    }
+
+    const users = await response.json();
+    const select = document.getElementById('planAssignee');
+
+    select.replaceChildren();
+
+    const placeholder = document.createElement('option');
+    placeholder.value = '';
+    placeholder.textContent = 'Выберите исполнителя';
+    select.append(placeholder);
+
+    for (const user of users) {
+        if (user.role === 'Developer' || user.role === 'TeamLead') {
+            const option = document.createElement('option');
+            option.value = user.id;
+            option.textContent = user.name;
+            select.append(option);
+        }
+    }
+
+    return true;
+}
+
 async function openTicket(ticketId, addHistory = true) {
     const response = await apiFetch('/api/tickets/' + ticketId);
 
@@ -322,6 +352,7 @@ async function openTicket(ticketId, addHistory = true) {
         row.append(link);
         attachments.append(row);
     }
+    
 
     if (!ticket.attachments.length) {
         attachments.textContent = 'Нет прикреплённых файлов';
@@ -329,6 +360,44 @@ async function openTicket(ticketId, addHistory = true) {
     const savedUser = sessionStorage.getItem('user');
     const user = savedUser ? JSON.parse(savedUser) : null;
 
+    const testerForm = screen.querySelector('.testerReviewForm');
+
+    testerForm.classList.add('hidden');
+    testerForm.reset();
+
+    if (user && user.role === 'Tester' && ticket.status === 'Review') {
+        testerForm.classList.remove('hidden');
+    }
+
+    const release = screen.querySelector('.detailRelease');
+
+    release.classList.add('hidden');
+    release.textContent = '';
+
+    if (ticket.fixedInRelease) {
+        release.textContent = 'Исправлено в версии: ' + ticket.fixedInRelease;
+        release.classList.remove('hidden');
+    }
+    const planForm = screen.querySelector('.planTicketForm');
+
+    planForm.classList.add('hidden');
+    planForm.reset();
+
+    document.getElementById('planPriority').value = ticket.priority;
+    const priorityForm = screen.querySelector('.priorityForm');
+
+    priorityForm.classList.add('hidden');
+    
+    if (user && user.role === 'TeamLead' && ticket.status !== 'Closed') {
+        priorityForm.classList.remove('hidden');
+    }
+    if (user && user.role === 'TeamLead' && ticket.status === 'Unassigned') {
+        const loaded = await loadAssignees();
+
+        if (loaded && currentTicketId === ticket.id) {
+            planForm.classList.remove('hidden');
+        }
+    }
     const canEdit = user && (user.role === 'Developer' || user.role === 'TeamLead') && ticket.assignee && ticket.assignee.id === user.id;
 
     screen.querySelector('.takeTicket').classList.add('hidden');
@@ -368,8 +437,21 @@ async function openTicket(ticketId, addHistory = true) {
 }
 
 
-history.replaceState({ screen: '.softwareScreen' }, '', window.location.pathname);
-loadSoftware().catch(console.error);
+
+const currentUser = savedUser ? JSON.parse(savedUser) : null;
+const isAdmin = currentUser && currentUser.role === 'SystemAdmin';
+const startScreen = isAdmin ? '.requestScreen' : '.softwareScreen';
+
+history.replaceState({ screen: startScreen }, '', window.location.pathname);
+showScreen(startScreen, false);
+
+if (isAdmin) {
+    document.querySelector('.software').classList.add('hidden');
+    document.querySelector('.notifications').classList.add('hidden');
+    loadRequests().catch(console.error);
+} else {
+    loadSoftware().catch(console.error);
+}
 
 document.querySelector('.software').addEventListener('click', () => {
     showScreen('.softwareScreen');
@@ -643,5 +725,166 @@ document.querySelector('.createSoftwareForm').addEventListener('submit', async (
     } finally {
         saveButton.disabled = false;
         cancelButton.disabled = false;
+    }
+});
+
+document.querySelector('.planTicketForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (currentTicketId === null) {
+        return;
+    }
+
+    const form = event.currentTarget;
+    const button = form.querySelector('.saveTicketPlan');
+    const ticketId = currentTicketId;
+    const deadline = new Date(document.getElementById('planDeadline').value);
+    const justification = document.getElementById('planJustification').value.trim();
+
+    if (Number.isNaN(deadline.getTime()) || deadline <= new Date()) {
+        alert('Дедлайн должен быть в будущем.');
+        return;
+    }
+
+    if (justification === '') {
+        alert('Укажите обоснование дедлайна.');
+        return;
+    }
+
+    const data = {
+        assigneeId: Number(document.getElementById('planAssignee').value),
+        deadline: deadline.toISOString(),
+        justification: justification,
+        priority: document.getElementById('planPriority').value
+    };
+
+    button.disabled = true;
+
+    try {
+        const response = await apiFetch('/api/tickets/' + ticketId + '/assign', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            const problem = await response.json().catch(() => ({}));
+            alert(problem.detail || problem.title || 'Не удалось назначить тикет. Код: ' + response.status);
+            return;
+        }
+
+        if (currentTicketId === ticketId) {
+            await openTicket(ticketId, false);
+        }
+    } catch (error) {
+        console.error(error);
+        alert('Не удалось завершить назначение. Обновите тикет и проверьте его состояние.');
+    } finally {
+        button.disabled = false;
+    }
+});
+
+document.querySelector('.priorityForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (currentTicketId === null) {
+        return;
+    }
+
+    const ticketId = currentTicketId;
+    const button = event.currentTarget.querySelector('.saveTicketPriority');
+    const data = {
+        priority: document.getElementById('planPriority').value
+    };
+
+    button.disabled = true;
+
+    try {
+        const response = await apiFetch('/api/tickets/' + ticketId + '/priority', {
+            method: 'PUT',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            alert('Не удалось изменить приоритет. Код: ' + response.status);
+            return;
+        }
+
+        if (currentTicketId === ticketId) {
+            await openTicket(ticketId, false);
+        }
+    } catch (error) {
+        console.error(error);
+    } finally {
+        button.disabled = false;
+    }
+});
+
+document.querySelector('.testerReviewForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (currentTicketId === null || !event.submitter) {
+        return;
+    }
+
+    const form = event.currentTarget;
+    const ticketId = currentTicketId;
+    const action = event.submitter.value;
+    const data = {};
+
+    if (action === 'close') {
+        data.releaseVersion = document.getElementById('releaseVersion').value.trim();
+
+        if (data.releaseVersion === '') {
+            alert('Укажите версию релиза.');
+            return;
+        }
+    }
+
+    if (action === 'return') {
+        data.reason = document.getElementById('returnReason').value.trim();
+
+        if (data.reason === '') {
+            alert('Укажите причину возврата.');
+            return;
+        }
+    }
+
+    const buttons = form.querySelectorAll('button');
+
+    buttons.forEach(button => {
+        button.disabled = true;
+    });
+
+    try {
+        const response = await apiFetch('/api/tickets/' + ticketId + '/' + action, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            const problem = await response.json().catch(() => ({}));
+            alert(problem.detail || problem.title || 'Не удалось обработать тикет. Код: ' + response.status);
+            return;
+        }
+
+        if (currentTicketId === ticketId) {
+            await openTicket(ticketId, false);
+        }
+    } catch (error) {
+        console.error(error);
+        alert('Не удалось завершить операцию. Обновите тикет и проверьте его состояние.');
+    } finally {
+        buttons.forEach(button => {
+            button.disabled = false;
+        });
     }
 });

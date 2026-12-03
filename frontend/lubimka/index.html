@@ -284,7 +284,80 @@
             </label>
             <textarea id="developerComment" maxlength="1800"></textarea>
         </div>
+        <form class="priorityForm hidden">
+            <label class="planTicketField">
+                <span>Приоритет:</span>
+                <select id="planPriority" required>
+                    <option value="Low">Низкий</option>
+                    <option value="Medium">Средний</option>
+                    <option value="High">Высокий</option>
+                    <option value="Critical">Критический</option>
+                </select>
+            </label>
 
+            <button class="saveTicketPriority saveTicketPlan" type="submit">
+                Сохранить приоритет
+            </button>
+        </form>
+        <form class="planTicketForm hidden">
+            <h2 class="detailLabel">Планирование</h2>
+
+            <label class="planTicketField">
+                <span>Ответственный:</span>
+                <select id="planAssignee" required>
+                    <option value="">Выберите исполнителя</option>
+                </select>
+            </label>
+
+            <label class="planTicketField">
+                <span>Дедлайн:</span>
+                <input id="planDeadline" type="datetime-local" required>
+            </label>
+
+            <label class="planTicketField">
+                <span>Обоснование:</span>
+                <textarea
+                    id="planJustification"
+                    maxlength="1800"
+                    required
+                ></textarea>
+            </label>
+            
+            <div class="planTicketActions">
+                <button class="saveTicketPlan" type="submit">
+                    Сохранить назначение
+                </button>
+            </div>
+        </form>
+        <form class="testerReviewForm hidden">
+            <h2 class="detailLabel">Проверка исправления</h2>
+
+            <label class="planTicketField">
+                <span>Версия релиза для закрытия:</span>
+                <input id="releaseVersion" type="text" maxlength="50">
+            </label>
+
+            <label class="planTicketField">
+                <span>Причина возврата на доработку:</span>
+                <textarea id="returnReason" maxlength="1800"></textarea>
+            </label>
+
+            <div class="testerReviewActions">
+                <button class="saveTicketPlan" type="submit" value="close">
+                    Закрыть тикет
+                </button>
+
+                <button class="saveTicketPlan" type="submit" value="merge-required">
+                    Требуется слияние
+                </button>
+
+                <button class="saveTicketPlan" type="submit" value="return">
+                    Вернуть на доработку
+                </button>
+            </div>
+        </form>
+
+        <p class="detailRelease hidden"></p>
         <div class="ticketActions">
             <button class="takeTicket hidden">Взять в работу</button>
             <button class="sendToReview hidden">Отправить на проверку</button>

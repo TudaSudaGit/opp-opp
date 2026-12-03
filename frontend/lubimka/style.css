@@ -370,9 +370,6 @@ main {
     min-height: 100px;
 }
 
-.hidden {
-    display: none;
-}
 
 .notification {
     display: grid;
@@ -580,4 +577,102 @@ main {
 .cancelCreateSoftware:disabled {
     opacity: 0.6;
     cursor: wait;
+}
+
+
+.planTicketForm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 2px solid #000;
+    flex-shrink: 0;
+}
+
+.planTicketField {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.planTicketField span {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.planTicketField input,
+.planTicketField textarea,
+.planTicketField select {
+    width: 100%;
+    padding: 8px 12px;
+    border: 2px solid #000;
+    box-sizing: border-box;
+    font-size: 16px;
+    background-color: white;
+}
+
+.planTicketField textarea {
+    min-height: 100px;
+}
+
+.planTicketActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.saveTicketPlan {
+    padding: 12px 24px;
+    font-size: 18px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+}
+
+.saveTicketPlan:hover {
+    background-color: #0056b3;
+}
+
+.saveTicketPlan:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.priorityForm {
+    display: flex;
+    align-items: flex-end;
+    gap: 16px;
+    flex-shrink: 0;
+}
+
+.testerReviewForm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    border: 2px solid #000;
+    flex-shrink: 0;
+}
+
+.testerReviewForm textarea {
+    min-height: 100px;
+}
+
+.testerReviewActions {
+    display: flex;
+    justify-content: flex-end;
+    flex-wrap: wrap;
+    gap: 12px;
+}
+
+.detailRelease {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.hidden {
+    display: none;
 }
