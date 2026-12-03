@@ -316,7 +316,6 @@ main {
 
 .reviewFields textarea {
     min-height: 80px;
-    resize: vertical;
 }
 
 .detailCommitLink {
@@ -369,7 +368,6 @@ main {
 
 .createTicketField textarea {
     min-height: 100px;
-    resize: vertical;
 }
 
 .hidden {
@@ -421,4 +419,165 @@ main {
 .notId {
     cursor: pointer;
     text-decoration: underline;
-}[hidden] { display: none !important; } #plan, #verify, #softwareForm { padding: 1rem; } #plan label, #verify label, #softwareForm label { display: block; margin: .6rem 0; } #requestList button { margin-left: .5rem; }
+}
+
+.ticketFilters {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+    margin-bottom: 12px;
+}
+
+.ticketFilters select {
+    padding: 8px 12px;
+    border: 2px solid #000;
+    background-color: white;
+    font-size: 16px;
+    cursor: pointer;
+}
+
+.logout {
+    padding: 10px 18px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.logout:hover {
+    background-color: #0056b3;
+}
+
+.requestScreen {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-height: 0;
+}
+
+.requestList {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    flex: 1;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.requestActions {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    flex-shrink: 0;
+}
+
+.requestMessage:empty {
+    display: none;
+}
+
+.openRequests,
+.approveRequest,
+.rejectRequest {
+    padding: 12px 24px;
+    font-size: 18px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.openRequests:hover,
+.approveRequest:hover,
+.rejectRequest:hover {
+    background-color: #0056b3;
+}
+
+.approveRequest:disabled,
+.rejectRequest:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.createSoftwareForm {
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
+    padding: 16px;
+    margin-bottom: 16px;
+    border: 2px solid #000;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.createSoftwareForm > * {
+    flex-shrink: 0;
+}
+
+.createSoftwareField {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.createSoftwareField span {
+    font-size: 18px;
+    font-weight: bold;
+}
+
+.createSoftwareField input,
+.createSoftwareField textarea {
+    width: 100%;
+    padding: 8px 12px;
+    border: 2px solid #000;
+    box-sizing: border-box;
+    font-size: 16px;
+    background-color: white;
+}
+
+.createSoftwareField textarea {
+    min-height: 100px;
+}
+
+.createSoftwareActions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+}
+
+.openCreateSoftware,
+.saveSoftware,
+.cancelCreateSoftware {
+    padding: 12px 24px;
+    font-size: 18px;
+    background-color: #007bff;
+    color: white;
+    border: none;
+    border-radius: 6px;
+    box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+    cursor: pointer;
+    flex-shrink: 0;
+}
+
+.openCreateSoftware {
+    align-self: flex-start;
+    margin-bottom: 16px;
+}
+
+.openCreateSoftware:hover,
+.saveSoftware:hover,
+.cancelCreateSoftware:hover {
+    background-color: #0056b3;
+}
+
+.saveSoftware:disabled,
+.cancelCreateSoftware:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}

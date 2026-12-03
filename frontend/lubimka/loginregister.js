@@ -26,14 +26,20 @@ document.querySelector('.registerForm').addEventListener('submit', async (event)
         body: JSON.stringify(regData)
 });
     if (regResponse.status === 201) {
-    alert('Заявка создана. Подтвердите почту и дождитесь решения по заявке.');
-    changeScreen();
-} else {
-    alert('Не удалось зарегистрироваться');
-}
+        alert('Заявка создана. Подтвердите почту и дождитесь утверждения.');
+        changeScreen();
+    } else {
+        const problem = await regResponse.json().catch(() => ({}));
+
+        alert(
+            problem.detail ||
+            problem.title ||
+            'Не удалось зарегистрироваться. Код: ' + regResponse.status
+        );
+    }
 });
 
-document.querySelector('.login').addEventListener('click', async (event) => {
+document.querySelector('.loginForm').addEventListener('submit', async (event) => {
     event.preventDefault();
 
     const authData = {
@@ -52,12 +58,15 @@ document.querySelector('.login').addEventListener('click', async (event) => {
         const user = await authResponse.json();
         sessionStorage.setItem('user', JSON.stringify(user));
         window.location.replace('/index.html');
-    } else if (authResponse.status === 403) {
-        const problem = await authResponse.json();
-        alert(problem.detail || problem.title);
     } else {
-        alert('Не удалось войти');
-}
+        const problem = await authResponse.json().catch(() => ({}));
+
+        alert(
+            problem.detail ||
+            problem.title ||
+            'Не удалось войти. Код: ' + authResponse.status
+        );
+    }
 });
 
 function changeScreen() {
@@ -121,3 +130,5 @@ document.querySelector('.confirmationForm').addEventListener('submit', async (ev
         button.disabled = false;
     }
 });
+
+

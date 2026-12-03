@@ -20,7 +20,7 @@
         }
     </script>
 
-    <script src="script.js" defer></script><script src="workflow.js" defer></script>
+    <script src="script.js" defer></script>
 </head>
 <body>
     <header class="header">
@@ -32,7 +32,10 @@
             Выбор ПО
         </button>
 
-        <div class="right"><button id="requests" hidden>Заявки</button><button id="logout">Выйти</button>
+        <div class="right">
+            <button class="openRequests hidden" type="button">
+                Заявки
+            </button>
             <button class="notifications">
                 <svg
                     width="24"
@@ -49,7 +52,7 @@
                 </svg>
                 <span>Уведомления</span>
             </button>
-
+            <button class="logout" type="button">Выйти</button>
             <div class="userCon">
                 <div class="info">
                     <span class="name">Иван Иванович</span>
@@ -60,18 +63,64 @@
         </div>
     </header>
 
-    <main class="main"><section class="screen requestsScreen hidden"><h1>Заявки на регистрацию</h1><div id="requestList"></div></section>
+    <main class="main">
         <section class="screen softwareScreen">
             <h1 class="pageTitle">Выбор ПО</h1>
+            <button class="openCreateSoftware hidden" type="button">
+                Добавить ПО
+            </button>
 
-            <button id="newSoftware" hidden>Добавить ПО</button>
-<form id="softwareForm" hidden>
-<label>Название <input name="name" required maxlength="200"></label>
-<label>Описание <textarea name="description" required maxlength="2000"></textarea></label>
-<label>Версия <input name="currentVersion" required maxlength="50"></label>
-<label>Репозиторий <input name="repositoryUrl" type="url" required maxlength="500"></label>
-<button>Сохранить ПО</button></form>
-<div class="list"></div>
+            <form class="createSoftwareForm hidden">
+                <label class="createSoftwareField">
+                    <span>Название:</span>
+                    <input
+                        id="softwareName"
+                        type="text"
+                        maxlength="200"
+                        required
+                    >
+                </label>
+
+                <label class="createSoftwareField">
+                    <span>Описание:</span>
+                    <textarea
+                        id="softwareDescription"
+                        maxlength="2000"
+                        required
+                    ></textarea>
+                </label>
+
+                <label class="createSoftwareField">
+                    <span>Текущая версия:</span>
+                    <input
+                        id="softwareVersion"
+                        type="text"
+                        maxlength="50"
+                        required
+                    >
+                </label>
+
+                <label class="createSoftwareField">
+                    <span>Ссылка на репозиторий:</span>
+                    <input
+                        id="softwareRepository"
+                        type="url"
+                        maxlength="500"
+                        required
+                    >
+                </label>
+
+                <div class="createSoftwareActions">
+                    <button class="saveSoftware" type="submit">
+                        Сохранить
+                    </button>
+
+                    <button class="cancelCreateSoftware" type="button">
+                        Отмена
+                    </button>
+                </div>
+            </form>
+            <div class="list"></div>
             <template id="softwareTemplate">
                 <div class="item">
                     <div class="itemInfo">
@@ -111,10 +160,19 @@
         Создать тикет
     </button>
     </div>
-    <label>Статус <select id="statusFilter"><option value="">Все</option><option value="Unassigned">Не назначен</option><option value="Assigned">Назначен</option><option value="InProgress">В работе</option><option value="Review">Проверка</option><option value="AwaitingMerge">Ожидает слияния</option><option value="Closed">Закрыт</option></select></label>
-<label><input id="mineFilter" type="checkbox"> Назначенные мне</label>
-<div class="ticketList"></div>
-    
+        <div class="ticketFilters">
+        <label for="ticketStatusFilter">Статус:</label>
+        <select id="ticketStatusFilter">
+            <option value="">Все статусы</option>
+            <option value="Unassigned">Не назначен</option>
+            <option value="Assigned">Назначен</option>
+            <option value="InProgress">В работе</option>
+            <option value="Review">На проверке</option>
+            <option value="AwaitingMerge">Ожидает слияния</option>
+            <option value="Closed">Закрыт</option>
+        </select>
+    </div>
+    <div class="ticketList"></div>    
     <template id="ticketTemplate">
         <div class="ticket">
             <div class="ticketInfo ticketId"></div>
@@ -123,6 +181,45 @@
             <div class="ticketInfo ticketStatus"></div>
             <div class="ticketInfo ticketDeadline"></div>
             <div class="ticketInfo ticketAssignee"></div>
+        </div>
+    </template>
+</section>
+
+<section class="screen requestScreen hidden">
+    <h1 class="pageTitle">Заявки на регистрацию</h1>
+
+    <p class="requestMessage"></p>
+
+    <div class="requestList"></div>
+
+    <template id="requestTemplate">
+        <div class="item">
+            <div class="itemInfo">
+                <div class="infoRow">
+                    <span class="infoLabel">Имя:</span>
+                    <span class="requestName"></span>
+                </div>
+
+                <div class="infoRow">
+                    <span class="infoLabel">Почта:</span>
+                    <span class="requestEmail"></span>
+                </div>
+
+                <div class="infoRow">
+                    <span class="infoLabel">Роль:</span>
+                    <span class="requestRole"></span>
+                </div>
+            </div>
+
+            <div class="requestActions">
+                <button class="approveRequest" type="button">
+                    Утвердить
+                </button>
+
+                <button class="rejectRequest" type="button">
+                    Отклонить
+                </button>
+            </div>
         </div>
     </template>
 </section>
@@ -179,18 +276,7 @@
             </a>
         </div>
 
-        <p id="releaseResult"></p>
-<form id="plan" hidden><h2>Планирование</h2>
-<label>Исполнитель <select name="assignee" required></select></label>
-<label>Дедлайн <input name="deadline" type="datetime-local" required></label>
-<label>Обоснование <textarea name="justification" required maxlength="1800"></textarea></label>
-<label>Приоритет <select name="priority"><option value="Low">Низкий</option><option value="Medium">Средний</option><option value="High">Высокий</option><option value="Critical">Критический</option></select></label>
-<button>Сохранить назначение</button></form>
-<form id="verify" hidden><h2>Проверка исправления</h2>
-<label>Версия релиза <input name="version" maxlength="50"></label><button value="close">Закрыть тикет</button>
-<label>Причина возврата <textarea name="reason" maxlength="1800"></textarea></label><button value="return">Вернуть на доработку</button>
-<button value="merge-required">Требуется слияние</button></form>
-<div class="detailBlock reviewFields hidden">
+        <div class="detailBlock reviewFields hidden">
             <label class="detailLabel" for="commitUrl">Ссылка на коммит/MR</label>
             <input id="commitUrl" type="url" maxlength="500" required>
             <label class="detailLabel" for="developerComment">

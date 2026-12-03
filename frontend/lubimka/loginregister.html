@@ -8,15 +8,20 @@
     <script src="loginregister.js" defer></script>
 </head>
 <body>
-    <div class="loginForm">
+<form class="loginForm">
         <span>У вас уже есть аккаунт?</span>
+
         <label for="userEmail">Ваша почта:</label>
-        <input type="email" id="userEmail">
+        <input type="email" id="userEmail" required>
+
         <label for="userPassword">Ваш пароль:</label>
-        <input type="password" id="userPassword">
-        <button class="login">Вход</button>
-        <button class="register" onclick="changeScreen()">Регистрация</button>
-    </div>
+        <input type="password" id="userPassword" required>
+
+        <button class="login" type="submit">Вход</button>
+        <button class="register" type="button" onclick="changeScreen()">
+            Регистрация
+        </button>
+    </form>
 
     <form class="registerForm hidden">
         <label for="regEmail">Ваша почта:</label>
@@ -31,9 +36,8 @@
         <select id="role" name="choice">
             <option value="Tester">Тестировщик</option>
             <option value="Developer">Разработчик</option>
-            <option value="TeamLead">Тимлид</option>
         </select>
-        <button class="regRegister" type="submit">Подать заявку</button>
+        <button class="regRegister" type="submit">Зарегистрироваться</button>
         <button type="button" onclick="changeScreen()">Назад ко входу</button>
     </form>
     <form class="confirmationForm hidden">

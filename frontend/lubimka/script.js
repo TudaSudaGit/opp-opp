@@ -29,6 +29,12 @@ if (savedUser) {
     const user = JSON.parse(savedUser);
     document.querySelector('.name').textContent = user.name;
     document.querySelector('.post').textContent = user.role;
+    if (user.role === 'SystemAdmin' || user.role === 'TeamLead') {
+        document.querySelector('.openRequests').classList.remove('hidden');
+    }
+    if (user.role === 'TeamLead') {
+        document.querySelector('.openCreateSoftware').classList.remove('hidden');
+    }
 }
 const items = document.getElementsByClassName('name');
 const avatarElement = document.getElementsByClassName('avatar');
@@ -118,11 +124,77 @@ async function loadNotifications() {
     }
 }
 
-async function openSoftware(software, addHistory = true) {
-    if (currentSoftware?.id !== software.id) {
-        document.querySelector('#statusFilter').value = '';
-        document.querySelector('#mineFilter').checked = false;
+async function decideRequest(id, decision) {
+    const buttons = document.querySelectorAll('.requestActions button');
+
+    buttons.forEach(button => {
+        button.disabled = true;
+    });
+
+    try {
+        const response = await apiFetch('/api/registration-requests/' + id + '/' + decision, { method: 'POST' });
+
+        if (!response.ok) {
+            alert('Не удалось обработать заявку. Код: ' + response.status);
+            return;
+        }
+
+        await loadRequests();
+    } catch (error) {
+        console.error(error);
+        alert('Не удалось обработать заявку. Попробуйте ещё раз.');
+    } finally {
+        buttons.forEach(button => {
+            button.disabled = false;
+        });
     }
+}
+
+async function loadRequests() {
+    const list = document.querySelector('.requestList');
+    const template = document.getElementById('requestTemplate');
+    const message = document.querySelector('.requestMessage');
+
+    list.replaceChildren();
+    message.textContent = 'Загрузка заявок…';
+
+    try {
+        const response = await apiFetch('/api/registration-requests');
+
+        if (!response.ok) {
+            message.textContent = 'Не удалось загрузить заявки. Код: ' + response.status;
+            return;
+        }
+
+        const requests = await response.json();
+
+        message.textContent = requests.length === 0 ? 'Нет заявок на рассмотрение.' : '';
+
+        for (const request of requests) {
+            const card = template.content.cloneNode(true);
+
+            card.querySelector('.requestName').textContent = request.name;
+            card.querySelector('.requestEmail').textContent = request.email;
+            card.querySelector('.requestRole').textContent = request.role;
+            const approveButton = card.querySelector('.approveRequest');
+            const rejectButton = card.querySelector('.rejectRequest');
+
+            approveButton.addEventListener('click', () => {
+                decideRequest(request.id, 'approve').catch(console.error);
+            });
+
+            rejectButton.addEventListener('click', () => {
+                decideRequest(request.id, 'reject').catch(console.error);
+            });
+            list.append(card);
+        }
+    } catch (error) {
+        console.error(error);
+        message.textContent = 'Не удалось загрузить заявки. Попробуйте ещё раз.';
+    }
+}
+
+async function openSoftware(software, addHistory = true) {
     currentSoftware = software;
     showScreen('.ticketScreen', addHistory);
     document.querySelector('.ticketScreen .pageTitle').textContent = software.name;
@@ -135,11 +207,15 @@ async function openSoftware(software, addHistory = true) {
     if (user && user.role === 'Tester') {
         button.classList.remove('hidden');
     }
-    const params = new URLSearchParams({softwareId: String(software.id)});
-    const status = document.querySelector('#statusFilter').value;
-    if (status) params.set('status', status);
-    if (document.querySelector('#mineFilter').checked) params.set('assigneeId', user.id);
-    const response = await apiFetch('/api/tickets?' + params);
+    const status = document.getElementById('ticketStatusFilter').value;
+
+    let url = '/api/tickets?softwareId=' + software.id;
+
+    if (status !== '') {
+        url += '&status=' + status;
+    }
+
+    const response = await apiFetch(url);
 
     if (!response.ok) {
         console.error('Ошибка загрузки тикетов:', response.status);
@@ -155,12 +231,10 @@ async function openSoftware(software, addHistory = true) {
         const card = template.content.cloneNode(true);
         card.querySelector('.ticketId').textContent = ticket.id;
         card.querySelector('.ticketTitle').textContent = ticket.title;
-        card.querySelector('.ticketPriority').textContent = labels[ticket.priority] || ticket.priority;
-        card.querySelector('.ticketStatus').textContent = labels[ticket.status] || ticket.status;
-        card.querySelector('.ticketDeadline').textContent =
-            ticket.deadline ? new Date(ticket.deadline).toLocaleDateString('ru-RU') : 'Не задан';
-        card.querySelector('.ticketAssignee').textContent =
-            ticket.assignee ? ticket.assignee.name : 'Не назначен';
+        card.querySelector('.ticketPriority').textContent = ticket.priority;
+        card.querySelector('.ticketStatus').textContent = ticket.status;
+        card.querySelector('.ticketDeadline').textContent = ticket.deadline ? new Date(ticket.deadline).toLocaleDateString('ru-RU') : 'Не задан';
+        card.querySelector('.ticketAssignee').textContent = ticket.assignee ? ticket.assignee.name : 'Не назначен';
         card.querySelector('.ticketId').addEventListener('click', () => {
             openTicket(ticket.id).catch(console.error);
         });
@@ -180,13 +254,12 @@ async function openTicket(ticketId, addHistory = true) {
     currentTicketId = ticket.id;
     const screen = document.querySelector('.ticketDetailScreen');
 
-    screen.querySelector('.detailStatus').textContent = labels[ticket.status] || ticket.status;
-    screen.querySelector('.detailAssignee').textContent =
-        ticket.assignee ? ticket.assignee.name : 'Не назначен';
+    screen.querySelector('.detailStatus').textContent = ticket.status;
+    screen.querySelector('.detailAssignee').textContent = ticket.assignee ? ticket.assignee.name : 'Не назначен';
     screen.querySelector('.detailSoftware').textContent = ticket.software.name;
     screen.querySelector('.detailId').textContent = ticket.id;
     screen.querySelector('.detailTitle').textContent = ticket.title;
-    screen.querySelector('.detailPriority').textContent = labels[ticket.priority] || ticket.priority;
+    screen.querySelector('.detailPriority').textContent = ticket.priority;
     screen.querySelector('.detailDescription').textContent = ticket.description;
     screen.querySelector('.detailSteps').textContent = ticket.stepsToReproduce;
     const list = screen.querySelector('.commentList');
@@ -256,11 +329,7 @@ async function openTicket(ticketId, addHistory = true) {
     const savedUser = sessionStorage.getItem('user');
     const user = savedUser ? JSON.parse(savedUser) : null;
 
-    const canEdit =
-        user &&
-        (user.role === 'Developer' || user.role === 'TeamLead') &&
-        ticket.assignee &&
-        ticket.assignee.id === user.id;
+    const canEdit = user && (user.role === 'Developer' || user.role === 'TeamLead') && ticket.assignee && ticket.assignee.id === user.id;
 
     screen.querySelector('.takeTicket').classList.add('hidden');
     screen.querySelector('.sendToReview').classList.add('hidden');
@@ -293,16 +362,14 @@ async function openTicket(ticketId, addHistory = true) {
             }
         }
     }
-    screen.querySelector('#commitUrl').value =
-    ticket.commitOrMergeRequestUrl || '';
-    screen.querySelector('#developerComment').value = '';   
-    await updateActions(ticket);
+    screen.querySelector('#commitUrl').value = ticket.commitOrMergeRequestUrl || '';
+    screen.querySelector('#developerComment').value = '';
     showScreen('.ticketDetailScreen', addHistory);
 }
 
 
 history.replaceState({ screen: '.softwareScreen' }, '', window.location.pathname);
-if (JSON.parse(sessionStorage.getItem('user'))?.role !== 'SystemAdmin') loadSoftware().catch(console.error);
+loadSoftware().catch(console.error);
 
 document.querySelector('.software').addEventListener('click', () => {
     showScreen('.softwareScreen');
@@ -350,7 +417,7 @@ document.querySelector('.sendToReview').addEventListener('click', async (event) 
         }
 
         if (currentTicketId === ticketId) {
-            await openSoftware(currentSoftware);
+            await openTicket(ticketId, false);
         }
     } catch (error) {
         console.error(error);
@@ -417,62 +484,57 @@ document.querySelector('.createTicketForm').addEventListener('submit', async (ev
     button.disabled = true;
 
     try {
-    const data = {
-    softwareId: currentSoftware.id,
-    title: document.getElementById('ticketTitle').value,
-    description: document.getElementById('ticketDescription').value,
-    stepsToReproduce: document.getElementById('ticketSteps').value,
-    priority: document.getElementById('ticketPriority').value
-    };
+        const data = {
+            softwareId: currentSoftware.id,
+            title: document.getElementById('ticketTitle').value,
+            description: document.getElementById('ticketDescription').value,
+            stepsToReproduce: document.getElementById('ticketSteps').value,
+            priority: document.getElementById('ticketPriority').value
+        };
 
-    const response = await apiFetch('/api/tickets', {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json'
-        },
-        body: JSON.stringify(data)
-    });
+        const response = await apiFetch('/api/tickets', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
 
-    if (!response.ok) {
-        console.error('Не удалось создать тикет:', response.status);
-        return;
-    }
-
-    const ticket = await response.json();
-    for (const file of files) {
-        const formData = new FormData();
-        formData.append('file', file);  
-
-        const uploadResponse = await apiFetch(
-            '/api/tickets/' + ticket.id + '/attachments',
-            {
-                method: 'POST',
-                body: formData
-            }
-        );
-
-        if (!uploadResponse.ok) {
-            alert('Тикет создан, но файл «' + file.name + '» не загрузился');
-            await openTicket(ticket.id);
+        if (!response.ok) {
+            console.error('Не удалось создать тикет:', response.status);
             return;
         }
-    }
-    await openSoftware(currentSoftware);
+
+        const ticket = await response.json();
+        for (const file of files) {
+            const formData = new FormData();
+            formData.append('file', file);
+
+            const uploadResponse = await apiFetch('/api/tickets/' + ticket.id + '/attachments', {
+                method: 'POST',
+                body: formData
+            });
+
+            if (!uploadResponse.ok) {
+                alert('Тикет создан, но файл «' + file.name + '» не загрузился');
+                await openTicket(ticket.id);
+                return;
+            }
+        }
+        await openTicket(ticket.id);
     } catch (error) {
-    console.error(error);
-    alert('Ошибка соединения.');
-} finally {
-    button.disabled = false;
-}
-}); 
+        console.error(error);
+        alert('Ошибка соединения.');
+    } finally {
+        button.disabled = false;
+    }
+});
 
 window.addEventListener('popstate', async (event) => {
     const state = event.state;
 
     try {
-        if (state?.screen === '.requestsScreen' || isAdmin) {
-            await requestsScreen(false);
-        } else if (!state || state.screen === '.softwareScreen') {
+        if (!state || state.screen === '.softwareScreen') {
             showScreen('.softwareScreen', false);
             await loadSoftware();
         } else if (state.screen === '.ticketScreen' && state.software) {
@@ -485,10 +547,13 @@ window.addEventListener('popstate', async (event) => {
         } else if (state.screen === '.createTicketScreen' && state.software) {
             currentSoftware = state.software;
             showScreen('.createTicketScreen', false);
-        } }
-        catch (error) {
-            console.error(error);
+        } else if (state.screen === '.requestScreen') {
+            showScreen('.requestScreen', false);
+            await loadRequests();
         }
+    } catch (error) {
+        console.error(error);
+    }
 });
 
 document.querySelector('.openCreateTicket').addEventListener('click', () => {
@@ -498,4 +563,85 @@ document.querySelector('.openCreateTicket').addEventListener('click', () => {
 
 document.querySelector('.cancelCreateTicket').addEventListener('click', () => {
     openSoftware(currentSoftware).catch(console.error);
+});
+
+document.getElementById('ticketStatusFilter').addEventListener('change', () => {
+    if (!currentSoftware) {
+        return;
+    }
+
+    openSoftware(currentSoftware, false).catch(console.error);
+});
+
+document.querySelector('.logout').addEventListener('click', () => {
+    sessionStorage.removeItem('user');
+    window.location.replace('/loginregister.html');
+});
+
+document.querySelector('.openRequests').addEventListener('click', () => {
+    showScreen('.requestScreen');
+    loadRequests().catch(console.error);
+});
+
+document.querySelector('.openCreateSoftware').addEventListener('click', () => {
+    document.querySelector('.createSoftwareForm').classList.remove('hidden');
+
+    document.querySelector('.openCreateSoftware').classList.add('hidden');
+});
+
+document.querySelector('.cancelCreateSoftware').addEventListener('click', () => {
+    const form = document.querySelector('.createSoftwareForm');
+
+    form.reset();
+    form.classList.add('hidden');
+
+    document.querySelector('.openCreateSoftware').classList.remove('hidden');
+});
+
+document.querySelector('.createSoftwareForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    const form = event.currentTarget;
+    const saveButton = form.querySelector('.saveSoftware');
+    const cancelButton = form.querySelector('.cancelCreateSoftware');
+
+    const data = {
+        name: document.getElementById('softwareName').value.trim(),
+        description: document.getElementById('softwareDescription').value.trim(),
+        currentVersion: document.getElementById('softwareVersion').value.trim(),
+        repositoryUrl: document.getElementById('softwareRepository').value.trim()
+    };
+
+    saveButton.disabled = true;
+    cancelButton.disabled = true;
+
+    try {
+        const response = await apiFetch('/api/software', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(data)
+        });
+
+        if (!response.ok) {
+            const problem = await response.json().catch(() => ({}));
+
+            alert(problem.detail || problem.title || 'Не удалось добавить ПО. Код: ' + response.status);
+            return;
+        }
+
+        form.reset();
+        form.classList.add('hidden');
+
+        document.querySelector('.openCreateSoftware').classList.remove('hidden');
+
+        await loadSoftware();
+    } catch (error) {
+        console.error(error);
+        alert('Не удалось завершить операцию. Проверьте список ПО.');
+    } finally {
+        saveButton.disabled = false;
+        cancelButton.disabled = false;
+    }
 });
