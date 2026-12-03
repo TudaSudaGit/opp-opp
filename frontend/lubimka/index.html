@@ -104,8 +104,19 @@
         Создать тикет
     </button>
     </div>
-    <div class="ticketList"></div>
-    
+        <div class="ticketFilters">
+        <label for="ticketStatusFilter">Статус:</label>
+        <select id="ticketStatusFilter">
+            <option value="">Все статусы</option>
+            <option value="Unassigned">Не назначен</option>
+            <option value="Assigned">Назначен</option>
+            <option value="InProgress">В работе</option>
+            <option value="Review">На проверке</option>
+            <option value="AwaitingMerge">Ожидает слияния</option>
+            <option value="Closed">Закрыт</option>
+        </select>
+    </div>
+    <div class="ticketList"></div>    
     <template id="ticketTemplate">
         <div class="ticket">
             <div class="ticketInfo ticketId"></div>

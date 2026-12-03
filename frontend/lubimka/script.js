@@ -131,7 +131,15 @@ async function openSoftware(software, addHistory = true) {
     if (user && user.role === 'Tester') {
         button.classList.remove('hidden');
     }
-    const response = await apiFetch('/api/tickets?softwareId=' + software.id);
+    const status = document.getElementById('ticketStatusFilter').value;
+
+    let url = '/api/tickets?softwareId=' + software.id;
+
+    if (status !== '') {
+        url += '&status=' + status;
+    }
+
+    const response = await apiFetch(url);
 
     if (!response.ok) {
         console.error('Ошибка загрузки тикетов:', response.status);
@@ -487,4 +495,13 @@ document.querySelector('.openCreateTicket').addEventListener('click', () => {
 
 document.querySelector('.cancelCreateTicket').addEventListener('click', () => {
     openSoftware(currentSoftware).catch(console.error);
+});
+
+document.getElementById('ticketStatusFilter')
+    .addEventListener('change', () => {
+        if (!currentSoftware) {
+            return;
+        }
+
+        openSoftware(currentSoftware, false).catch(console.error);
 });
