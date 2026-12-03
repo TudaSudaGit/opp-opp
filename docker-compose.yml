@@ -3,6 +3,9 @@ services:
     build: ./backend
     container_name: bcknd_con
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
     environment:
       ASPNETCORE_HTTP_PORTS: "8080"
       ConnectionStrings__DefaultConnection: "Host=db;Port=5432;Database=${POSTGRES_DB};Username=${POSTGRES_USER};Password=${POSTGRES_PASSWORD}"
@@ -23,6 +26,9 @@ services:
        - /home/valentin/bug_tracker/backend/uploads:/app/uploads
   frontend:
     restart: unless-stopped
+    read_only: true
+    tmpfs:
+      - /tmp:mode=1777
     build: ./frontend
     container_name: frntd_con
     ports:
