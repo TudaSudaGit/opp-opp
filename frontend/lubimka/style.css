@@ -673,6 +673,13 @@ main {
     font-weight: bold;
 }
 
+.openRequests,
+.logout {
+    padding: 10px 18px;
+    font-size: 18px;
+    line-height: 1.2;
+}
+
 .hidden {
     display: none;
 }
