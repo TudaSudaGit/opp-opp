@@ -18,7 +18,7 @@ public sealed class AccountMailer : IAccountMailer
 
     public async Task SendConfirmationAsync(User user, string token, CancellationToken cancellationToken)
     {
-        var link = $"{_baseUrl}/loginregister.html?action=reset-password&token={Uri.EscapeDataString(token)}";
+        var link = $"{_baseUrl}/confirm-email?token={Uri.EscapeDataString(token)}";
 
         var body = $"""
             <p>Здравствуйте, {WebUtility.HtmlEncode(user.Name)}!</p>
@@ -32,7 +32,7 @@ public sealed class AccountMailer : IAccountMailer
 
     public async Task SendPasswordResetAsync(User user, string token, CancellationToken cancellationToken)
     {
-        var link = $"{_baseUrl}/reset-password?token={Uri.EscapeDataString(token)}";
+        var link = $"{_baseUrl}/loginregister.html?action=reset-password&token={Uri.EscapeDataString(token)}";
 
         var body = $"""
             <p>Здравствуйте, {WebUtility.HtmlEncode(user.Name)}!</p>
