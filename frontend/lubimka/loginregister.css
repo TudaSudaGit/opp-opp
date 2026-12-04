@@ -119,3 +119,62 @@ input {
     display: none;
 }
 
+.authLinks {
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 12px;
+    margin-top: 8px;
+}
+
+.authLink {
+    padding: 0;
+    border: none;
+    background: none;
+    color: #007bff;
+    font-size: 14px;
+    text-decoration: underline;
+    cursor: pointer;
+}
+
+.authLink:hover {
+    color: #0056b3;
+}
+
+.authLink:disabled {
+    color: #687080;
+    cursor: default;
+}
+
+.resetPasswordForm {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+}
+
+.resetPassword {
+    padding: 10px;
+    border: none;
+    border-radius: 6px;
+    background-color: #007bff;
+    color: white;
+    cursor: pointer;
+}
+
+.resetPassword:hover {
+    background-color: #0056b3;
+}
+
+.resetPassword:disabled {
+    opacity: 0.6;
+    cursor: wait;
+}
+
+.authMessage:empty,
+.resetPasswordMessage:empty {
+    display: none;
+}
+
+.resetPasswordForm.hidden {
+    display: none;
+}

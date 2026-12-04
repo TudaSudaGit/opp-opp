@@ -132,3 +132,145 @@ document.querySelector('.confirmationForm').addEventListener('submit', async (ev
 });
 
 
+let resendBusy = false;
+
+function updateResendTimer() {
+    const button = document.querySelector('.resendConfirmation');
+    const until = Number(sessionStorage.getItem('resendUntil')) || 0;
+    const seconds = Math.max(0, Math.ceil((until - Date.now()) / 1000));
+
+    button.disabled = resendBusy || seconds > 0;
+    button.textContent = seconds > 0
+        ? 'Отправить повторно (' + seconds + ' с)'
+        : 'Отправить письмо повторно';
+}
+
+async function sendAccountEmail(action, button) {
+    const emailInput = document.getElementById('userEmail');
+    const message = document.querySelector('.authMessage');
+
+    if (!emailInput.reportValidity()) {
+        return;
+    }
+
+    if (action === 'resend-confirmation') {
+        const until = Number(sessionStorage.getItem('resendUntil')) || 0;
+
+        if (resendBusy || until > Date.now()) {
+            return;
+        }
+
+        resendBusy = true;
+    }
+
+    button.disabled = true;
+    message.textContent = 'Отправка…';
+
+    try {
+        const response = await fetch('/api/auth/' + action, {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ email: emailInput.value.trim() })
+        });
+
+        if (!response.ok) {
+            const problem = await response.json().catch(() => ({}));
+            message.textContent = problem.detail || problem.title || 'Не удалось отправить письмо. Код: ' + response.status;
+            return;
+        }
+
+        if (action === 'resend-confirmation') {
+            sessionStorage.setItem('resendUntil', String(Date.now() + 60000));
+            message.textContent = 'Если аккаунт существует и почта ещё не подтверждена, на неё будет отправлено письмо.';
+        } else {
+            message.textContent = 'Если аккаунт существует, на указанную почту будет отправлена ссылка для смены пароля.';
+        }
+    } catch (error) {
+        console.error(error);
+        message.textContent = 'Нет соединения с сервером. Попробуйте ещё раз.';
+    } finally {
+        button.disabled = false;
+        resendBusy = false;
+        updateResendTimer();
+    }
+}
+
+document.querySelector('.resendConfirmation').addEventListener('click', (event) => {
+    sendAccountEmail('resend-confirmation', event.currentTarget).catch(console.error);
+});
+
+document.querySelector('.forgotPassword').addEventListener('click', (event) => {
+    sendAccountEmail('forgot-password', event.currentTarget).catch(console.error);
+});
+
+updateResendTimer();
+setInterval(updateResendTimer, 1000);
+
+const resetParams = new URLSearchParams(window.location.search);
+const resetToken = resetParams.get('token');
+
+if (resetParams.get('action') === 'reset-password') {
+    document.querySelector('.loginForm').classList.add('hidden');
+    document.querySelector('.registerForm').classList.add('hidden');
+    document.querySelector('.confirmationForm').classList.add('hidden');
+    document.querySelector('.resetPasswordForm').classList.remove('hidden');
+
+    history.replaceState(null, '', '/loginregister.html?action=reset-password');
+
+    if (!resetToken) {
+        document.querySelector('.resetPasswordMessage').textContent = 'Откройте полную ссылку восстановления из письма.';
+        document.querySelector('.resetPassword').disabled = true;
+    }
+}
+
+document.querySelector('.resetPasswordForm').addEventListener('submit', async (event) => {
+    event.preventDefault();
+
+    if (!resetToken) {
+        return;
+    }
+
+    const form = event.currentTarget;
+    const button = form.querySelector('.resetPassword');
+    const message = form.querySelector('.resetPasswordMessage');
+    const password = document.getElementById('newPassword').value;
+    const repeat = document.getElementById('repeatPassword').value;
+
+    if (password !== repeat) {
+        message.textContent = 'Пароли не совпадают.';
+        return;
+    }
+
+    button.disabled = true;
+
+    try {
+        const response = await fetch('/api/auth/reset-password', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({
+                token: resetToken,
+                newPassword: password
+            })
+        });
+
+        if (!response.ok) {
+            const problem = await response.json().catch(() => ({}));
+            message.textContent = problem.detail || problem.title || 'Не удалось сменить пароль. Код: ' + response.status;
+            return;
+        }
+
+        form.reset();
+        sessionStorage.removeItem('user');
+        message.textContent = 'Пароль изменён. Теперь перейдите ко входу.';
+        button.classList.add('hidden');
+    } catch (error) {
+        console.error(error);
+        message.textContent = 'Нет соединения с сервером. Попробуйте ещё раз.';
+    } finally {
+        button.disabled = false;
+    }
+});

@@ -1,3 +1,11 @@
+const roleNames = {
+    Tester: 'Тестировщик',
+    Developer: 'Разработчик',
+    TeamLead: 'Тимлид',
+    SystemAdmin: 'Системный администратор'
+};
+
+
 async function apiFetch(url, options = {}) {
     const savedUser = sessionStorage.getItem('user');
     const user = savedUser ? JSON.parse(savedUser) : null;
@@ -28,14 +36,18 @@ const savedUser = sessionStorage.getItem('user');
 if (savedUser) {
     const user = JSON.parse(savedUser);
     document.querySelector('.name').textContent = user.name;
-    document.querySelector('.post').textContent = user.role;
+    document.querySelector('.post').textContent = roleNames[user.role] || user.role;
     if (user.role === 'SystemAdmin' || user.role === 'TeamLead') {
         document.querySelector('.openRequests').classList.remove('hidden');
     }
     if (user.role === 'TeamLead') {
         document.querySelector('.openCreateSoftware').classList.remove('hidden');
     }
+    if (user.role === 'Developer' || user.role === 'TeamLead') {
+        document.querySelector('.mineFilter').classList.remove('hidden');
+    }
 }
+
 const items = document.getElementsByClassName('name');
 const avatarElement = document.getElementsByClassName('avatar');
 const nameParts = items[0].textContent.trim().split(/\s+/);
@@ -213,6 +225,10 @@ async function openSoftware(software, addHistory = true) {
 
     if (status !== '') {
         url += '&status=' + status;
+    }
+
+    if (user && (user.role === 'Developer' || user.role === 'TeamLead') && document.getElementById('assignedToMe').checked) {
+        url += '&assigneeId=' + user.id;
     }
 
     const response = await apiFetch(url);
@@ -886,5 +902,11 @@ document.querySelector('.testerReviewForm').addEventListener('submit', async (ev
         buttons.forEach(button => {
             button.disabled = false;
         });
+    }
+});
+
+document.getElementById('assignedToMe').addEventListener('change', () => {
+    if (currentSoftware) {
+        openSoftware(currentSoftware, false).catch(console.error);
     }
 });

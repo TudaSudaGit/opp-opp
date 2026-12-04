@@ -21,7 +21,18 @@
         <button class="register" type="button" onclick="changeScreen()">
             Регистрация
         </button>
-    </form>
+        <div class="authLinks">
+            <button class="authLink resendConfirmation" type="button">
+                Отправить письмо повторно
+            </button>
+
+            <button class="authLink forgotPassword" type="button">
+                Восстановить пароль
+            </button>
+        </div>
+
+        <p class="authMessage"></p>
+</form>
 
     <form class="registerForm hidden">
         <label for="regEmail">Ваша почта:</label>
@@ -46,6 +57,37 @@
         <p class="confirmationMessage">Нажмите кнопку, чтобы подтвердить почту.</p>
         <button class="confirmEmail" type="submit">Подтвердить почту</button>
         <a href="/loginregister.html">Перейти ко входу</a>
+    </form>
+    <form class="resetPasswordForm hidden">
+        <span>Новый пароль</span>
+
+        <label for="newPassword">Пароль (8–100 символов):</label>
+        <input
+            id="newPassword"
+            type="password"
+            minlength="8"
+            maxlength="100"
+            autocomplete="new-password"
+            required
+        >
+
+        <label for="repeatPassword">Повторите пароль:</label>
+        <input
+            id="repeatPassword"
+            type="password"
+            minlength="8"
+            maxlength="100"
+            autocomplete="new-password"
+            required
+        >
+
+        <p class="resetPasswordMessage"></p>
+
+        <button class="resetPassword" type="submit">
+            Сохранить пароль
+        </button>
+
+        <a class="authLink" href="/loginregister.html">Перейти ко входу</a>
     </form>
 </body>
 </html>
