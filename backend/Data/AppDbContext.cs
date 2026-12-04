@@ -1,4 +1,4 @@
-﻿using bugtracker.Entities;
+using bugtracker.Entities;
 using Microsoft.EntityFrameworkCore;
 using bugtracker.Enums;
 
@@ -44,7 +44,6 @@ public sealed class AppDbContext : DbContext
             entity.Property(user => user.PasswordHash).HasMaxLength(500);
             entity.Property(user => user.Role).HasConversion<string>().HasMaxLength(20);
             entity.HasIndex(user => user.Email).IsUnique();
-            entity.Property(user => user.AvatarKey).HasMaxLength(100);
         });
 
         modelBuilder.Entity<Software>(entity =>

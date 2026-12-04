@@ -159,7 +159,6 @@ builder.Services.AddScoped<IEmailTokenService, EmailTokenService>();
 builder.Services.AddScoped<IAccountMailer, AccountMailer>();
 builder.Services.AddScoped<IAuthService, AuthService>();
 builder.Services.AddScoped<IUserService, UserService>();
-builder.Services.AddScoped<IAvatarService, AvatarService>();
 builder.Services.AddScoped<ISoftwareService, SoftwareService>();
 builder.Services.AddScoped<ITicketService, TicketService>();
 builder.Services.AddScoped<IAttachmentService, AttachmentService>();

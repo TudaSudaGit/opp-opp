@@ -1,4 +1,4 @@
-﻿using bugtracker.Data;
+using bugtracker.Data;
 using bugtracker.Dtos;
 using bugtracker.Entities;
 using bugtracker.Enums;
@@ -79,7 +79,6 @@ public sealed class AuthService : IAuthService
             user.Name,
             user.Email,
             user.Role,
-            UserMapper.BuildAvatarUrl(user.Id, user.AvatarKey),
             null,
             null);
 
@@ -131,8 +130,10 @@ public sealed class AuthService : IAuthService
 
     public async Task<bool> ConfirmEmailAsync(string token, CancellationToken cancellationToken)
     {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
         var emailToken = await _emailTokenService
-            .FindValidAsync(token, EmailTokenPurpose.ConfirmEmail, cancellationToken);
+            .UseAsync(token, EmailTokenPurpose.ConfirmEmail, cancellationToken);
 
         if (emailToken is null)
         {
@@ -140,9 +141,9 @@ public sealed class AuthService : IAuthService
         }
 
         emailToken.User.EmailConfirmed = true;
-        emailToken.UsedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return true;
     }
@@ -192,8 +193,10 @@ public sealed class AuthService : IAuthService
 
     public async Task<bool> ResetPasswordAsync(string token, string newPassword, CancellationToken cancellationToken)
     {
+        await using var transaction = await _context.Database.BeginTransactionAsync(cancellationToken);
+
         var emailToken = await _emailTokenService
-            .FindValidAsync(token, EmailTokenPurpose.ResetPassword, cancellationToken);
+            .UseAsync(token, EmailTokenPurpose.ResetPassword, cancellationToken);
 
         if (emailToken is null)
         {
@@ -204,9 +207,9 @@ public sealed class AuthService : IAuthService
 
         user.PasswordHash = _passwordHasher.HashPassword(user, newPassword);
         user.EmailConfirmed = true;
-        emailToken.UsedAt = DateTime.UtcNow;
 
         await _context.SaveChangesAsync(cancellationToken);
+        await transaction.CommitAsync(cancellationToken);
 
         return true;
     }
@@ -259,11 +262,9 @@ public sealed class AuthService : IAuthService
 
     private AuthResponse BuildResponse(User user)
     {
-        var avatarUrl = UserMapper.BuildAvatarUrl(user.Id, user.AvatarKey);
-
         if (!user.EmailConfirmed || user.ApprovalStatus != ApprovalStatus.Approved)
         {
-            return new AuthResponse(user.Id, user.Name, user.Email, user.Role, avatarUrl, null, null);
+            return new AuthResponse(user.Id, user.Name, user.Email, user.Role, null, null);
         }
 
         var token = _tokenService.CreateToken(user);
@@ -273,7 +274,6 @@ public sealed class AuthService : IAuthService
             user.Name,
             user.Email,
             user.Role,
-            avatarUrl,
             token.Token,
             token.ExpiresAt);
     }

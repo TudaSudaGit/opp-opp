@@ -1,4 +1,4 @@
-﻿using bugtracker.Data;
+using bugtracker.Data;
 using bugtracker.Dtos;
 using bugtracker.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -23,15 +23,14 @@ public sealed class UserService : IUserService
                 && user.ApprovalStatus == ApprovalStatus.Approved
                 && user.Role != Role.SystemAdmin)
             .OrderBy(user => user.Id)
-            .Select(user => new { user.Id, user.Name, user.Role, user.AvatarKey })
+            .Select(user => new { user.Id, user.Name, user.Role })
             .ToListAsync(cancellationToken);
 
         return users
             .Select(user => new UserDto(
                 user.Id,
                 user.Name,
-                user.Role,
-                UserMapper.BuildAvatarUrl(user.Id, user.AvatarKey)))
+                user.Role))
             .ToList();
     }
 
@@ -45,8 +44,7 @@ public sealed class UserService : IUserService
                 candidate.Id,
                 candidate.Name,
                 candidate.Email,
-                candidate.Role,
-                candidate.AvatarKey
+                candidate.Role
             })
             .FirstOrDefaultAsync(cancellationToken);
 
@@ -59,8 +57,7 @@ public sealed class UserService : IUserService
             user.Id,
             user.Name,
             user.Email,
-            user.Role,
-            UserMapper.BuildAvatarUrl(user.Id, user.AvatarKey));
+            user.Role);
     }
 
     public async Task<List<NotificationDto>?> GetNotificationsAsync(int userId, CancellationToken cancellationToken)

@@ -1,4 +1,4 @@
-﻿using bugtracker.Entities;
+using bugtracker.Entities;
 using bugtracker.Enums;
 
 namespace bugtracker.Services;
@@ -11,7 +11,7 @@ public interface IEmailTokenService
         TimeSpan lifetime,
         CancellationToken cancellationToken);
 
-    Task<EmailToken?> FindValidAsync(
+    Task<EmailToken?> UseAsync(
         string rawToken,
         EmailTokenPurpose purpose,
         CancellationToken cancellationToken);

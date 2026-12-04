@@ -301,10 +301,6 @@ namespace bugtracker.Migrations
                         .HasColumnType("character varying(20)")
                         .HasDefaultValue("Pending");
 
-                    b.Property<string>("AvatarKey")
-                        .HasMaxLength(100)
-                        .HasColumnType("character varying(100)");
-
                     b.Property<string>("Email")
                         .IsRequired()
                         .HasMaxLength(254)

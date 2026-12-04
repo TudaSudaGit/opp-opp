@@ -1,13 +1,11 @@
-﻿using bugtracker.Enums;
+using bugtracker.Enums;
 using System.ComponentModel.DataAnnotations;
 
 namespace bugtracker.Dtos;
 
-public sealed record UserDto(int Id, string Name, Role Role, string? AvatarUrl = null);
+public sealed record UserDto(int Id, string Name, Role Role);
 
-public sealed record ProfileDto(int Id, string Name, string Email, Role Role, string? AvatarUrl);
-
-public sealed record AvatarDto(string AvatarUrl);
+public sealed record ProfileDto(int Id, string Name, string Email, Role Role);
 
 public sealed record SoftwareDto(
     int Id,
@@ -53,7 +51,6 @@ public sealed record AuthResponse(
     string Name,
     string Email,
     Role Role,
-    string? AvatarUrl,
     string? Token,
     DateTime? ExpiresAt);
 

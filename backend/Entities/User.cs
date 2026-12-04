@@ -20,7 +20,5 @@ public sealed class User
 
     public DateTime? ReviewedAt { get; set; }
 
-    public string? AvatarKey { get; set; }
-
     public bool EmailConfirmed { get; set; }
 }

@@ -1,4 +1,4 @@
-﻿using bugtracker.Dtos;
+using bugtracker.Dtos;
 using bugtracker.Entities;
 
 namespace bugtracker.Services;
@@ -6,7 +6,7 @@ namespace bugtracker.Services;
 internal static class TicketMapper
 {
     public static UserDto ToUserDto(User user) =>
-        new(user.Id, user.Name, user.Role, UserMapper.BuildAvatarUrl(user.Id, user.AvatarKey));
+        new(user.Id, user.Name, user.Role);
 
     public static TicketListItemDto ToListItem(Ticket ticket) =>
         new(

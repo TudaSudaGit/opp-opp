@@ -1,4 +1,4 @@
-﻿using bugtracker.Data;
+using bugtracker.Data;
 using bugtracker.Entities;
 using bugtracker.Enums;
 using Microsoft.EntityFrameworkCore;
@@ -46,7 +46,7 @@ public sealed class EmailTokenService : IEmailTokenService
         return rawToken;
     }
 
-    public async Task<EmailToken?> FindValidAsync(
+    public async Task<EmailToken?> UseAsync(
         string rawToken,
         EmailTokenPurpose purpose,
         CancellationToken cancellationToken)
@@ -54,7 +54,7 @@ public sealed class EmailTokenService : IEmailTokenService
         var hash = SecureToken.Hash(rawToken);
         var now = DateTime.UtcNow;
 
-        return await _context.EmailTokens
+        var emailToken = await _context.EmailTokens
             .Include(token => token.User)
             .FirstOrDefaultAsync(
                 token => token.TokenHash == hash
@@ -62,5 +62,19 @@ public sealed class EmailTokenService : IEmailTokenService
                     && token.UsedAt == null
                     && token.ExpiresAt > now,
                 cancellationToken);
+
+        if (emailToken is null)
+        {
+            return null;
+        }
+
+        var used = await _context.EmailTokens
+            .Where(token => token.Id == emailToken.Id
+                && token.UsedAt == null
+                && token.ExpiresAt > now)
+            .ExecuteUpdateAsync(setters => setters
+                .SetProperty(token => token.UsedAt, (DateTime?)now), cancellationToken);
+
+        return used == 1 ? emailToken : null;
     }
 }
