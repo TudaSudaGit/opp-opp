@@ -45,6 +45,7 @@ if (savedUser) {
     }
     if (user.role === 'Developer' || user.role === 'TeamLead') {
         document.querySelector('.mineFilter').classList.remove('hidden');
+        document.getElementById('assignedToMe').checked = user.role === 'Developer';
     }
 }
 
