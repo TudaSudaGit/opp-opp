@@ -5,6 +5,21 @@ const roleNames = {
     SystemAdmin: 'Системный администратор'
 };
 
+const statusNames = {
+    Unassigned: 'Не назначен',
+    Assigned: 'Назначен',
+    InProgress: 'В работе',
+    Review: 'На проверке',
+    AwaitingMerge: 'Ожидает слияния',
+    Closed: 'Закрыт'
+};
+
+const priorityNames = {
+    Low: 'Низкий',
+    Medium: 'Средний',
+    High: 'Высокий',
+    Critical: 'Критический'
+};
 
 async function apiFetch(url, options = {}) {
     const savedUser = sessionStorage.getItem('user');
@@ -248,8 +263,8 @@ async function openSoftware(software, addHistory = true) {
         const card = template.content.cloneNode(true);
         card.querySelector('.ticketId').textContent = ticket.id;
         card.querySelector('.ticketTitle').textContent = ticket.title;
-        card.querySelector('.ticketPriority').textContent = ticket.priority;
-        card.querySelector('.ticketStatus').textContent = ticket.status;
+        card.querySelector('.ticketPriority').textContent = priorityNames[ticket.priority] || ticket.priority;
+        card.querySelector('.ticketStatus').textContent = statusNames[ticket.status] || ticket.status;
         card.querySelector('.ticketDeadline').textContent = ticket.deadline ? new Date(ticket.deadline).toLocaleDateString('ru-RU') : 'Не задан';
         card.querySelector('.ticketAssignee').textContent = ticket.assignee ? ticket.assignee.name : 'Не назначен';
         card.querySelector('.ticketId').addEventListener('click', () => {
@@ -301,12 +316,12 @@ async function openTicket(ticketId, addHistory = true) {
     currentTicketId = ticket.id;
     const screen = document.querySelector('.ticketDetailScreen');
 
-    screen.querySelector('.detailStatus').textContent = ticket.status;
+    screen.querySelector('.detailStatus').textContent = statusNames[ticket.status] || ticket.status;
     screen.querySelector('.detailAssignee').textContent = ticket.assignee ? ticket.assignee.name : 'Не назначен';
     screen.querySelector('.detailSoftware').textContent = ticket.software.name;
     screen.querySelector('.detailId').textContent = ticket.id;
     screen.querySelector('.detailTitle').textContent = ticket.title;
-    screen.querySelector('.detailPriority').textContent = ticket.priority;
+    screen.querySelector('.detailPriority').textContent = priorityNames[ticket.priority] || ticket.priority;
     screen.querySelector('.detailDescription').textContent = ticket.description;
     screen.querySelector('.detailSteps').textContent = ticket.stepsToReproduce;
     const list = screen.querySelector('.commentList');
@@ -600,7 +615,14 @@ document.querySelector('.createTicketForm').addEventListener('submit', async (ev
         });
 
         if (!response.ok) {
-            console.error('Не удалось создать тикет:', response.status);
+            const error = await response.json();
+
+            alert(
+                error.errors
+                    ? Object.values(error.errors).flat().join('\n')
+                    : error.detail || error.title || 'Ошибка создания тикета'
+            );
+
             return;
         }
 
