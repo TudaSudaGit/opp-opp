@@ -569,6 +569,15 @@ document.querySelector('.takeTicket').addEventListener('click', async (event) =>
     }
 });
 
+['ticketTitle', 'ticketDescription', 'ticketSteps'].forEach(id => {
+    const field = document.getElementById(id);
+
+    field.addEventListener('input', () => {
+        field.setCustomValidity(
+            field.value.trim() ? '' : 'Заполните поле: одни пробелы недопустимы.'
+        );
+    });
+});
 document.querySelector('.createTicketForm').addEventListener('submit', async (event) => {
     event.preventDefault();
 
@@ -679,6 +688,9 @@ window.addEventListener('popstate', async (event) => {
 
 document.querySelector('.openCreateTicket').addEventListener('click', () => {
     document.querySelector('.createTicketForm').reset();
+    ['ticketTitle', 'ticketDescription', 'ticketSteps'].forEach(id => {
+        document.getElementById(id).setCustomValidity('');
+    });
     showScreen('.createTicketScreen');
 });
 
